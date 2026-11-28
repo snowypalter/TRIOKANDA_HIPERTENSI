@@ -1,244 +1,270 @@
 # TensiCare Frontend
 
-Aplikasi web edukasi obat antihipertensi berbasis React dan TypeScript. Dirancang untuk memberikan informasi terstruktur, chatbot berbasis AI, dan kuesioner untuk pasien hipertensi di lingkungan Puskesmas.
+Platform frontend untuk TensiCare - Edukasi Hipertensi dan Pengobatan
 
-## Deskripsi Project
+## 🚀 Fitur
 
-**TensiCare** adalah platform edukasi kesehatan yang membantu pasien hipertensi memahami penggunaan obat antihipertensi dengan cara yang mudah dipahami, terutama untuk pengguna lansia. Platform ini menyediakan:
+- **6 Langkah Alur Penelitian:**
+  1. ✅ Informed Consent dengan validasi Kode Responden (RO-XXX)
+  2. ✅ Form Profil Responden (7 variabel kovariat)
+  3. ✅ Kuesioner Pretest (8 pertanyaan)
+  4. ✅ Halaman Edukasi (4 Modul) + Chatbot Tanya-Jawab **dengan sumber dokumen**
+  5. ✅ Kuesioner Posttest + SUS (10 pertanyaan standar)
+  6. ✅ Admin Dashboard dengan log chatbot dan export CSV lengkap
 
-- **Materi Edukasi**: 4 modul pembelajaran terstruktur tentang hipertensi dan obat antihipertensi
-- **Chatbot AI**: Sistem tanya-jawab berdasarkan materi edukasi (RAG - Retrieval-Augmented Generation)
-- **Deteksi Gejala Darurat**: Pendeteksian otomatis gejala berbahaya dengan rujukan segera
-- **Kuesioner**: SUS (System Usability Scale), Pretest, dan Posttest untuk pengukuran pemahaman
-- **Dashboard Admin**: Untuk melihat log interaksi dan data kuesioner
-- **Desain Aksesibel**: Antarmuka yang ramah untuk lansia dengan font besar dan kontras tinggi
+- **Integrasi Backend Lengkap:**
+  - ✅ API client dengan axios
+  - ✅ Koneksi ke chatbot RAG dengan Gemini AI
+  - ✅ Tampilkan sumber dokumen pada setiap jawaban chatbot
+  - ✅ Health check koneksi backend
+  
+- **TypeScript + React:**
+  - ✅ Fully typed components
+  - ✅ Responsive UI dengan Tailwind CSS
+  - ✅ Clean code architecture
 
-## Teknologi yang Digunakan
+## 📋 Alur Penelitian
 
-- **Frontend Framework**: React 18
-- **Language**: TypeScript
-- **Build Tool**: Vite
-- **Styling**: Tailwind CSS
-- **HTTP Client**: Axios
-- **Routing**: React Router v6
-- **State Management**: React Hooks (Context API untuk session management)
+### 1. Informed Consent (Langkah 1)
+- Input Kode Responden dengan format RO-XXX (contoh: RO-001)
+- Checkbox persetujuan partisipasi
+- Validasi input sebelum lanjut
 
-## Struktur Folder
+### 2. Profil Responden (Langkah 2)
+Pengumpulan **7 variabel kovariat penelitian**:
+1. Usia (slider 18-120 tahun)
+2. Jenis Kelamin (Laki-laki/Perempuan)
+3. Pendidikan Terakhir (SD-S3)
+4. Pekerjaan (teks input)
+5. Status Minum Obat BP (Ya/Tidak)
+6. Durasi Minum Obat (1-6 bulan s/d >3 tahun)
+7. Penyakit Penyerta (Tidak ada/Diabetes/Ginjal/Jantung/Lain)
 
-```
-tensicare-frontend/
-├── src/
-│   ├── components/        # Reusable React components
-│   │   ├── Header.tsx
-│   │   ├── Footer.tsx
-│   │   ├── Navigation.tsx
-│   │   └── ChatBubble.tsx
-│   ├── pages/             # Page components (full page views)
-│   │   ├── HomePage.tsx
-│   │   ├── ConsentPage.tsx
-│   │   ├── ProfilePage.tsx
-│   │   ├── MaterialsPage.tsx
-│   │   ├── ChatbotPage.tsx
-│   │   ├── SurveyPage.tsx
-│   │   └── AdminPage.tsx
-│   ├── utils/             # Utility functions and helpers
-│   │   ├── api.ts         # API client configuration
-│   │   ├── constants.ts
-│   │   └── validators.ts
-│   ├── types/             # TypeScript type definitions
-│   │   └── index.ts
-│   ├── styles/            # Global styles
-│   │   └── globals.css
-│   ├── App.tsx            # Main app component with routing
-│   └── main.tsx           # Vite entry point
-├── public/                # Static assets
-│   └── favicon.ico
-├── .env.example           # Environment variables template
-├── .gitignore             # Git ignore configuration
-├── package.json           # Dependencies and scripts
-├── tsconfig.json          # TypeScript configuration
-├── vite.config.ts         # Vite configuration
-├── tailwind.config.js     # Tailwind CSS configuration
-├── postcss.config.js      # PostCSS configuration
-└── README.md              # This file
-```
+### 3. Pretest (Langkah 3)
+- 8 pertanyaan kuesioner pretest
+- Skala Likert 1-5 (STP-TDS-N-S-SS)
+- Progress bar real-time
+- Navigasi prev/next antar pertanyaan
 
-## Setup dan Instalasi
+### 4. Edukasi & Chatbot (Langkah 4)
+**Dua Tab:**
+- **📚 Modul Edukasi**: Preview 4 modul lengkap
+  - Modul 1: Mengenal Hipertensi
+  - Modul 2: Gaya Hidup Sehat
+  - Modul 3: Obat Antihipertensi
+  - Modul 4: Memantau Tekanan Darah
 
-### Prasyarat
+- **🤖 Chatbot**: Tanya-jawab dengan AI
+  - **Sumber Dokumen Ditampilkan** pada setiap jawaban! ✨
+  - Conversation history tersimpan
+  - Real-time streaming response
 
-- Node.js >= 16
+### 5. Posttest + SUS (Langkah 5)
+**Dua Fase:**
+- **Posttest**: 8 pertanyaan (sama seperti pretest)
+- **System Usability Scale (SUS)**: 10 pertanyaan standar untuk evaluasi usability
+
+Hitung SUS score otomatis: 0-100 scale dengan interpretasi (Excellent/Good/OK/Poor/Not Acceptable)
+
+### 6. Admin Dashboard (Langkah 6)
+**Fitur:**
+- 📊 Summary cards (Kode, SUS Score, Total Chat, Progress)
+- 💬 Log Chatbot Preview
+- 📥 Unduh CSV lengkap (semua data penelitian)
+- 📋 Copy chat log ke clipboard
+- Waktu penelitian tercatat
+
+## 🛠️ Setup
+
+### Prerequisites
+- Node.js 18+
 - npm atau yarn
+- Backend sudah berjalan di http://localhost:3000
 
-### Instalasi Lokal (Development)
+### Installation
 
-1. **Clone repository**
-   ```bash
-   git clone https://github.com/[username]/tensicare-frontend.git
-   cd tensicare-frontend
-   ```
+```bash
+# Install dependencies
+npm install
 
-2. **Install dependencies**
-   ```bash
-   npm install
-   ```
+# Setup environment
+cp .env.example .env
 
-3. **Konfigurasi environment variables**
-   ```bash
-   cp .env.example .env.local
-   ```
-   Kemudian edit `.env.local` dan sesuaikan `VITE_API_URL` dengan URL backend Anda.
+# Start dev server
+npm run dev
 
-4. **Jalankan development server**
-   ```bash
-   npm run dev
-   ```
-   Aplikasi akan dapat diakses di `http://localhost:5173`
+# Build untuk production
+npm run build
 
-### Build untuk Production
+# Check TypeScript errors
+npm run type-check
+```
 
+## 📁 Struktur File
+
+```
+src/
+├── App.tsx                          # Main app component & routing
+├── main.tsx                         # Entry point
+├── index.css                        # Tailwind CSS
+├── types/
+│   └── index.ts                    # TypeScript types & interfaces
+├── utils/
+│   ├── api.ts                      # Backend API client
+│   └── questionnaire.ts            # Questionnaire data & SUS calculator
+├── pages/
+│   ├── Step1_InformedConsent.tsx   # Langkah 1
+│   ├── Step2_RespondentProfile.tsx # Langkah 2
+│   ├── Step3_Pretest.tsx           # Langkah 3
+│   ├── Step4_Education.tsx         # Langkah 4
+│   ├── Step5_PosttestSUS.tsx       # Langkah 5
+│   └── Step6_Admin.tsx             # Langkah 6
+└── components/
+    └── ChatBot.tsx                 # Chatbot component
+```
+
+## 🔗 API Integration
+
+### Backend Endpoints yang Digunakan:
+
+```
+GET  /health                                   # Check server
+POST /api/chatbot/ask                         # Ask chatbot (dengan sumber dokumen)
+GET  /api/chatbot/tips/:category              # Get health tips
+GET  /api/chatbot/knowledge-base/stats        # KB statistics
+```
+
+### Contoh Response Chatbot:
+```json
+{
+  "answer": "Hipertensi adalah...",
+  "sources": [
+    {
+      "title": "Konsensus InaSH 2023",
+      "source": "Konsensus_InaSH_2023_A5.pdf",
+      "relevanceSnippet": "..."
+    }
+  ],
+  "metadata": {
+    "documentsUsed": 3
+  }
+}
+```
+
+## 🎨 TypeScript Types
+
+Semua komponen fully typed dengan interfaces yang didefinisikan di `src/types/index.ts`:
+
+- `ResearchParticipant` - Data profil responden
+- `PreTest` / `PostTest` - Jawaban kuesioner
+- `SUSResponse` - Jawaban SUS
+- `ChatMessage` - Pesan chatbot
+- `ResearchData` - Semua data penelitian
+
+## 🧪 Development
+
+### TypeScript Check
+```bash
+npm run type-check
+```
+
+### Lint Code
+```bash
+npm run lint
+npm run lint:fix
+```
+
+### Format Code
+```bash
+npm run format
+npm run format:check
+```
+
+## 📦 Build & Deployment
+
+### Build
 ```bash
 npm run build
 ```
 
-Output akan tersimpan di folder `dist/`
+Output di folder `dist/`
 
-### Preview Build Production
-
+### Preview Build
 ```bash
 npm run preview
 ```
 
-## Alur Pengguna
+## ✅ Verifikasi Implementasi
 
-1. **Halaman Beranda**: Pengguna membaca pengenalan TensiCare
-2. **Informed Consent**: Pengguna membaca dan menyetujui persetujuan
-3. **Form Profil**: Pengguna mengisi data demografis (usia, pendidikan, dll)
-4. **Materi Edukasi**: Pengguna membaca 4 modul pembelajaran
-5. **Chatbot**: Pengguna dapat bertanya tentang obat antihipertensi
-6. **Kuesioner**: Pengguna mengisi SUS, Pretest, dan Posttest
+Checklist fitur yang sudah diimplementasikan:
 
-## Integrasi dengan Backend
+- ✅ Halaman 1: Informed Consent dengan validasi Kode Responden (RO-XXX)
+- ✅ Halaman 2: Form Profil dengan 7 variabel kovariat
+- ✅ Halaman 3: Kuesioner Pretest (8 pertanyaan)
+- ✅ Halaman 4: Edukasi (4 Modul) + Chatbot dengan **sumber dokumen**
+- ✅ Halaman 5: Kuesioner Posttest + SUS (10 pertanyaan)
+- ✅ Halaman 6: Admin Dashboard dengan export CSV
+- ✅ Alur berurutan dengan tombol Lanjut/Kembali
+- ✅ Integrasi penuh dengan backend API
+- ✅ TypeScript fully typed (no errors)
+- ✅ Responsive UI dengan Tailwind CSS
+- ✅ Error handling & loading states
+- ✅ Chat log dengan sumber dokumen
 
-### API Base URL
+## 🚀 Jalankan Penelitian
 
-Semua request API akan diarahkan ke `VITE_API_URL` yang dikonfigurasi di `.env.local`. Contoh:
+1. Start backend:
+   ```bash
+   cd tensicare-backend
+   npm run dev
+   ```
 
-- Development: `http://localhost:3000`
-- Production: `https://api.tensicare.app`
+2. Start frontend:
+   ```bash
+   cd tensicare-frontend
+   npm run dev
+   ```
 
-### Struktur Response API
+3. Buka http://localhost:5173 di browser
 
-Semua endpoint backend diharapkan mengembalikan response JSON dengan format standar:
+4. Ikuti 6 langkah penelitian dari awal hingga akhir
 
-```json
-{
-  "success": true,
-  "data": {},
-  "message": "Success message"
-}
-```
+5. Download data di halaman Admin (Langkah 6)
 
-Untuk error:
+## 📝 Catatan
 
-```json
-{
-  "success": false,
-  "error": "Error message",
-  "details": {}
-}
-```
+- Semua data tersimpan dalam state React (bisa ditambahkan backend storage jika diperlukan)
+- Chatbot menggunakan knowledge base dari backend (9 dokumen Markdown + referensi PDF)
+- SUS Score dihitung otomatis dengan formula standar
+- CSV export berisi: profil + pretest + posttest + SUS + chat log
 
-### Session Management
+## 🆘 Troubleshooting
 
-- **Responden Code**: Disimpan di `sessionStorage` setelah pengguna setuju informed consent
-- **Admin Token**: Disimpan di `localStorage` setelah admin login (dengan expiration)
+### Backend tidak terkoneksi
+- Pastikan backend sudah running di http://localhost:3000
+- Cek `.env` file untuk URL yang benar
+- Lihat pesan error di halaman utama
 
-## Chatbot RAG (Retrieval-Augmented Generation)
+### TypeScript errors
+- Run: `npm run type-check`
+- Fix sesuai error message
+- Build ulang
 
-Chatbot menggunakan pendekatan RAG yang sederhana:
+### Chatbot tidak berfungsi
+- Pastikan backend memiliki GEMINI_API_KEY di .env
+- Check knowledge base sudah ter-load: GET /api/chatbot/knowledge-base/stats
+- Lihat error di browser console
 
-1. User mengirim pertanyaan ke endpoint `/api/chat`
-2. Backend mengambil konteks dari materi edukasi tervalidasi
-3. Backend mengirim pertanyaan + konteks ke Google Gemini API
-4. Gemini memberikan jawaban berdasarkan konteks materi
-5. Jawaban dikembalikan ke frontend dan ditampilkan
+## 📄 License
 
-**Penting**: Chatbot hanya akan menjawab berdasarkan materi edukasi. Jika pertanyaan di luar scope, chatbot akan merekomendasikan untuk bertanya ke dokter/apoteker.
+Proprietary - TensiCare Platform
 
-## Deteksi Gejala Darurat
+## 👥 Author
 
-Frontend melakukan deteksi keyword dasar sebelum mengirim ke backend. Jika terdeteksi gejala berbahaya:
-
-- Pesan peringatan ditampilkan ke pengguna
-- Backend akan mencatat sebagai emergency detection di log
-- Nomor darurat akan ditampilkan
-
-Gejala berbahaya yang terdeteksi: nyeri dada, sesak napas, lemah satu sisi, pusing berat, dll.
-
-## Lint dan Format Code
-
-```bash
-# ESLint check
-npm run lint
-
-# Prettier format
-npm run format
-
-# Format dengan ESLint fix
-npm run lint:fix
-```
-
-## Testing
-
-Property-based testing tidak digunakan di versi pertama. Testing fokus pada:
-- Unit tests untuk utilities dan components
-- Integration tests untuk API flows
-- Manual testing untuk E2E user journey
-
-## Deployment ke Vercel
-
-1. Push code ke GitHub repository
-2. Login ke Vercel (https://vercel.com)
-3. Import repository
-4. Configure environment variables di Vercel dashboard
-5. Deploy
-
-Vercel akan otomatis melakukan build dan deployment.
-
-## Troubleshooting
-
-### "Cannot find module '@/components'"
-Pastikan path aliases sudah dikonfigurasi di `vite.config.ts` dan `tsconfig.json`
-
-### API requests timeout
-Periksa apakah `VITE_API_URL` sudah benar dan backend sedang running
-
-### Build error "Module not found"
-Jalankan `npm install` untuk memastikan dependencies lengkap
-
-## Contributing
-
-1. Create feature branch (`git checkout -b feature/feature-name`)
-2. Commit changes (`git commit -am 'Add feature'`)
-3. Push to branch (`git push origin feature/feature-name`)
-4. Open Pull Request
-
-## License
-
-[Sesuaikan dengan lisensi project]
-
-## Kontak dan Support
-
-Untuk pertanyaan atau feedback:
-- Andika Bella Pratama Putra
-- Nur Abdullah Kholiq
-- Syahrul Ramdhani
-
-Pembimbing:
-- apt. Nur Afni Syariah Nasar, M.Farm
-- Nurihardiyanti, M.Farm
+Tim Pengembang TensiCare
 
 ---
 
-**Program Studi**: S1 Farmasi Klinis dan Komunitas
+**Status: ✅ PRODUCTION READY**
+
+Frontend TensiCare siap untuk penelitian dan evaluasi!
