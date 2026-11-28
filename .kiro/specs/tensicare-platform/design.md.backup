@@ -1,0 +1,1473 @@
+# TensiCare Platform - Technical Design Document
+
+## Overview
+
+TensiCare adalah platform edukasi berbasis web untuk pasien hipertensi yang mengintegrasikan materi edukasi terstruktur, chatbot berbasis RAG, dan instrumen pengukuran kuesioner. Desain ini memastikan aksesibilitas optimal untuk pengguna lansia dengan fokus pada simplicity, clarity, dan reliability.
+
+### Design Principles
+
+1. **Mobile-First Responsive Design**: Optimized untuk perangkat mobile (320px+), tablet (768px+), dan desktop (1024px+)
+2. **Accessibility-First**: Memenuhi standar WCAG 2.1 AA dengan kontras 4.5:1 dan font minimal 16px
+3. **Content-Driven Architecture**: Materi dan kuesioner disimpan sebagai file terpisah untuk fleksibilitas
+4. **Safety First**: Deteksi gejala berbahaya dan sistem fallback untuk pertanyaan di luar scope
+5. **Privacy by Design**: Minimal data collection, anonymized respondent codes, no PII storage
+6. **RAG-Based Intelligence**: Chatbot hanya menjawab berdasarkan materi tervalidasi, tidak mengada-ada
+
+---
+
+## Architecture
+
+### High-Level System Architecture
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                        CLIENT LAYER                              │
+│  ┌────────────────────────────────────────────────────────────┐ │
+│  │  Web Browser (Mobile, Tablet, Desktop)                     │ │
+│  │  - Homepage / Navigation                                   │ │
+│  │  - Material Viewer (4 modules)                             │ │
+│  │  - Chat Interface                                          │ │
+│  │  - Questionnaire UI                                        │ │
+│  │  - Admin Panel                                             │ │
+│  └────────────────────────────────────────────────────────────┘ │
+└──────────────────────────────────────────────────────────────────┘
+                              │ HTTPS
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                      API LAYER (Backend)                         │
+│  ┌────────────────────────────────────────────────────────────┐ │
+│  │  Express.js / FastAPI Server                              │ │
+│  │  - Authentication & Authorization                         │ │
+│  │  - API Endpoints (REST)                                   │ │
+│  │  - RAG Query Processing                                   │ │
+│  │  - Input Validation & Sanitization                        │ │
+│  │  - Logging & Audit Trail                                  │ │
+│  └────────────────────────────────────────────────────────────┘ │
+└──────────────────────────────────────────────────────────────────┘
+            │                           ��                    │
+            ▼                           ▼                    ▼
+   ┌──────────────────┐   ┌──────────────────────┐   ┌────────────────┐
+   │  LLM API Layer   │   │  DATA LAYER          │   │  FILE STORAGE  │
+   │  (OpenAI/Local)  │   │  (SQLite/PostgreSQL) │   │  (JSON/MD)     │
+   │                  │   │                      │   │                │
+   │ - Embeddings     │   │ - Chat Logs          │   │ - Materi (4)   │
+   │ - Generation     │   │ - Questionnaire Data │   │ - Kuesioner    │
+   │ - Moderation     │   │ - Informed Consent   │   │ - Admin Config │
+   └──────────────────┘   └──────────────────────┘   └────────────────┘
+```
+
+### Component Breakdown
+
+| Component | Technology | Purpose |
+|-----------|-----------|---------|
+| **Frontend** | React/Vue + HTML/CSS | Responsive UI, accessibility |
+| **Backend** | Node.js/Express atau Python/FastAPI | API server, RAG orchestration |
+| **Embeddings** | OpenAI API / Hugging Face / Local model | Vector representation of content |
+| **Vector Store** | JSON (MVP) / Pinecone (future) | Store & retrieve content embeddings |
+| **Database** | SQLite (dev) / PostgreSQL (prod) | Persistent storage for logs & responses |
+| **LLM Service** | OpenAI / Anthropic / Local Ollama | Generate contextual responses |
+| **File Storage** | JSON/Markdown files + Git | Version control for content |
+
+---
+
+## Data Models
+
+### 1. Materi Edukasi JSON Schema
+
+**File**: `data/materials.json`
+
+```json
+{
+  "materials": [
+    {
+      "id": "modul_1",
+      "title": "Mengenal Hipertensi",
+      "description": "Pemahaman dasar tentang hipertensi dan faktor risiko",
+      "order": 1,
+      "sections": [
+        {
+          "id": "1_1",
+          "title": "Apa itu Hipertensi?",
+          "content": "Hipertensi adalah kondisi ketika tekanan darah tinggi...",
+          "keywords": ["hipertensi", "tekanan darah tinggi"],
+          "validated_by": "Dr. Apt. TRIOKANDA",
+          "validated_date": "2024-01-15"
+        },
+        {
+          "id": "1_2",
+          "title": "Faktor Risiko",
+          "content": "[ISI DARI PNPK HIPERTENSI KEMENKES 2026, DIVALIDASI APOTEKER]",
+          "keywords": ["faktor risiko", "genetik", "gaya hidup"],
+          "validated_by": null,
+          "validated_date": null
+        }
+      ]
+    },
+    {
+      "id": "modul_2",
+      "title": "Aturan Pakai Obat",
+      "description": "Panduan penggunaan obat antihipertensi yang aman dan efektif",
+      "order": 2,
+      "sections": [
+        {
+          "id": "2_1",
+          "title": "Cara Minum Obat dengan Benar",
+          "content": "[ISI DARI PNPK HIPERTENSI KEMENKES 2026, DIVALIDASI APOTEKER]",
+          "keywords": ["cara minum", "jadwal obat", "waktu minum"],
+          "validated_by": null,
+          "validated_date": null
+        }
+      ]
+    },
+    {
+      "id": "modul_3",
+      "title": "Efek Samping Obat",
+      "description": "Mengenali dan mengatasi efek samping yang mungkin terjadi",
+      "order": 3,
+      "sections": []
+    },
+    {
+      "id": "modul_4",
+      "title": "Kepatuhan dan Gaya Hidup Sehat",
+      "description": "Strategi mempertahankan kepatuhan dan perubahan gaya hidup",
+      "order": 4,
+      "sections": []
+    }
+  ]
+}
+```
+
+### 2. Kuesioner JSON Schema
+
+**File**: `data/questionnaires.json`
+
+```json
+{
+  "questionnaires": {
+    "sus": {
+      "id": "sus",
+      "type": "SUS",
+      "title": "System Usability Scale",
+      "description": "Skala pengukuran usability platform",
+      "questions": [
+        {
+          "id": "sus_1",
+          "question": "Saya merasa puas menggunakan platform ini",
+          "scale": [1, 2, 3, 4, 5],
+          "labels": ["Sangat Tidak Setuju", "Tidak Setuju", "Netral", "Setuju", "Sangat Setuju"],
+          "weight": 1,
+          "reverse_score": false
+        },
+        {
+          "id": "sus_2",
+          "question": "Platform ini terlalu rumit untuk digunakan",
+          "scale": [1, 2, 3, 4, 5],
+          "reverse_score": true
+        }
+      ],
+      "scoring_formula": "SUS = ((sum of ((Q1-1)/4) + ((5-Q2)/4) + ... ) / 10) * 100"
+    },
+    "pretest": {
+      "id": "pretest",
+      "type": "PRETEST",
+      "title": "Kuesioner Pretest Pengetahuan",
+      "description": "Pengukuran pengetahuan sebelum menggunakan platform",
+      "questions": [
+        {
+          "id": "pretest_1",
+          "question": "Apa yang dimaksud dengan tekanan darah tinggi (hipertensi)?",
+          "options": [
+            {"id": "a", "text": "Tekanan darah lebih tinggi dari normal (≥140/90 mmHg)"},
+            {"id": "b", "text": "Tekanan darah yang naik dan turun"},
+            {"id": "c", "text": "Tekanan darah yang terlalu rendah"},
+            {"id": "d", "text": "Penyakit jantung"}
+          ],
+          "correct_answer": "a",
+          "explanation": "Hipertensi didefinisikan sebagai tekanan darah ≥140/90 mmHg yang berlangsung dalam waktu lama."
+        }
+      ]
+    },
+    "posttest": {
+      "id": "posttest",
+      "type": "POSTTEST",
+      "title": "Kuesioner Posttest Pengetahuan",
+      "description": "Pengukuran pengetahuan setelah menggunakan platform",
+      "questions": []
+    }
+  }
+}
+```
+
+### 3. Chat Log Database Schema
+
+**Database**: SQLite / PostgreSQL
+
+```sql
+CREATE TABLE chat_logs (
+  id UUID PRIMARY KEY,
+  respondent_code VARCHAR(50) NOT NULL,  -- e.g., TRIOKANDA-001
+  timestamp DATETIME NOT NULL,
+  user_query TEXT NOT NULL,
+  chatbot_response TEXT NOT NULL,
+  source_materials TEXT,              -- JSON array of referenced material IDs
+  confidence_score FLOAT,              -- 0.0 to 1.0
+  is_dangerous_symptom BOOLEAN,
+  interaction_duration_ms INTEGER,     -- Response time
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE questionnaire_responses (
+  id UUID PRIMARY KEY,
+  respondent_code VARCHAR(50) NOT NULL,
+  questionnaire_type VARCHAR(20),  -- SUS, PRETEST, POSTTEST
+  responses JSONB,                 -- {question_id: answer}
+  calculated_score FLOAT,
+  submitted_at DATETIME NOT NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE informed_consent (
+  id UUID PRIMARY KEY,
+  respondent_code VARCHAR(50) UNIQUE NOT NULL,
+  consent_given BOOLEAN NOT NULL,
+  platform_purpose_acknowledged BOOLEAN,
+  data_usage_acknowledged BOOLEAN,
+  privacy_policy_acknowledged BOOLEAN,
+  timestamp DATETIME NOT NULL,
+  ip_address_hash VARCHAR(255),  -- Optional audit trail
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+### 4. Session & Chat History (In-Memory during MVP)
+
+```typescript
+interface ChatSession {
+  sessionId: string;
+  respondentCode: string;
+  startedAt: Date;
+  messages: ChatMessage[];
+  
+  // Session metadata
+  isActive: boolean;
+  lastActivityAt: Date;
+  timeoutMs: number; // Auto-clear after 30 minutes
+}
+
+interface ChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  timestamp: Date;
+  confidence?: number;
+  sourceIds?: string[];
+}
+```
+
+---
+
+## RAG Chatbot Architecture
+
+### Query Processing Pipeline
+
+```
+User Query
+    │
+    ├─ 1. INPUT SANITIZATION ──────────────────────┐
+    │  - Remove HTML/JS injection                   │
+    │  - Normalize whitespace                       │
+    │  - Limit query length (max 500 chars)         │
+    │                                                │
+    ├─ 2. DANGEROUS SYMPTOM DETECTION ──────────────┤
+    │  - Fuzzy match against: ["nyeri dada",        │
+    │    "sesak napas", "lemah satu sisi",          │
+    │    "pusing berat", ...]                       │
+    │  - Threshold: 80% similarity (fuzzy)          │
+    │  - If matched: Return danger alert immediately│
+    │                                                │
+    ├─ 3. FORBIDDEN KEYWORD FILTER ─────────────────┤
+    │  - Check for: "diagnosa", "dosis",            │
+    │    "berhenti obat", "ganti obat", etc.        │
+    │  - If forbidden intent detected:              │
+    │    Return "Hubungi tenaga kesehatan"          │
+    │                                                │
+    ├─ 4. GENERATE QUERY EMBEDDING ─────────────────┤
+    │  - Convert query to vector (OpenAI embedding) │
+    │  - Dimension: 1536 (OpenAI) / 768 (HF)       │
+    │                                                │
+    ├─ 5. VECTOR SIMILARITY SEARCH ─────────────────┤
+    │  - Search materials embeddings                │
+    │  - Top-K retrieval (K=3-5 most relevant)      │
+    │  - Score each result (cosine similarity)      │
+    │  - Relevance threshold: 0.75                  │
+    │                                                │
+    ├─ 6. CONTEXT ASSEMBLY ────────────────────────┤
+    │  - Build context prompt with top results      │
+    │  - Include material section references        │
+    │  - Add disclaimer template                    │
+    │                                                │
+    ├─ 7. LLM GENERATION ──────────────────────────┤
+    │  - Call LLM with context + user query         │
+    │  - Temperature: 0.3 (deterministic)           │
+    │  - Max tokens: 500                            │
+    │  - System prompt: "Jawab berdasarkan konteks" │
+    │                                                │
+    ├─ 8. OUTPUT FILTERING ────────────────────────┤
+    │  - Check if response contains forbidden words │
+    │  - Verify response references sources         │
+    │  - Format response with attribution           │
+    │                                                │
+    └─ 9. LOGGING & RESPONSE ──────────────────────┐
+       - Save to chat_logs table
+       - Return: {response, sources, confidence}
+```
+
+### Dangerous Symptom Detection Algorithm
+
+```pseudocode
+FUNCTION detectDangerousSymptom(query: string) -> {detected: boolean, symptom: string}
+  
+  dangerousSymptoms = [
+    {term: "nyeri dada", keywords: ["nyeri dada", "chest pain"]},
+    {term: "sesak napas", keywords: ["sesak napas", "dyspnea", "sulit bernafas"]},
+    {term: "lemah satu sisi", keywords: ["lemah satu sisi", "stroke", "kelumpuhan"]},
+    {term: "pusing berat", keywords: ["pusing berat", "vertigo", "syncope"]}
+  ]
+  
+  FOR EACH symptom IN dangerousSymptoms
+    FOR EACH keyword IN symptom.keywords
+      similarity = fuzzyMatch(query.toLowerCase(), keyword)
+      IF similarity >= 0.80  // 80% threshold
+        RETURN {detected: true, symptom: symptom.term}
+  
+  RETURN {detected: false, symptom: null}
+
+END FUNCTION
+```
+
+### RAG Response Format
+
+```json
+{
+  "success": true,
+  "response": "Obat hipertensi sebaiknya diminum sesuai jadwal yang diberikan dokter. Jangan menambah atau mengurangi dosis tanpa konsultasi.",
+  "sources": [
+    {
+      "moduleId": "modul_2",
+      "moduleName": "Aturan Pakai Obat",
+      "sectionId": "2_1",
+      "sectionName": "Cara Minum Obat dengan Benar",
+      "relevanceScore": 0.89
+    },
+    {
+      "moduleId": "modul_1",
+      "moduleName": "Mengenal Hipertensi",
+      "sectionId": "1_3",
+      "sectionName": "Pentingnya Kepatuhan",
+      "relevanceScore": 0.78
+    }
+  ],
+  "disclaimer": "Chatbot ini bukan pengganti tenaga kesehatan. Untuk pertanyaan medis lebih lanjut, hubungi dokter/apoteker Puskesmas.",
+  "responseTime": 1250  // milliseconds
+}
+```
+
+### Fallback Responses
+
+| Condition | Response |
+|-----------|----------|
+| Dangerous symptoms detected | "⚠️ KONDISI DARURAT: Silakan pergi ke fasilitas kesehatan terdekat atau hubungi ambulans (118 / 119)" |
+| Forbidden intent detected | "Pertanyaan ini sebaiknya ditanyakan langsung ke dokter atau apoteker Puskesmas untuk konsultasi medis yang tepat." |
+| Relevance score < 0.75 | "Informasi ini tidak tersedia dalam materi platform kami. Silakan tanyakan ke dokter/apoteker Puskesmas." |
+| Query too broad/complex | "Pertanyaan Anda sangat luas. Coba tanyakan lebih spesifik, atau hubungi tenaga kesehatan." |
+| System error | "Maaf, ada kesalahan teknis. Silakan coba lagi atau hubungi administrator." |
+
+---
+
+## Components and Interfaces
+
+### Frontend Architecture
+
+```
+src/
+├── components/
+│   ├── Layout/
+│   │   ├── Header.jsx           # Navbar with logo, navigation
+│   │   ├── Footer.jsx            # Footer with disclaimer
+│   │   └── Sidebar.jsx           # Mobile menu
+│   │
+│   ├── Pages/
+│   │   ├── HomePage.jsx          # Landing page
+│   │   ├── MaterialPage.jsx       # 4 modules viewer
+│   │   ├── ChatPage.jsx          # Chatbot interface
+│   │   ├── QuestionnairePage.jsx # SUS/Pretest/Posttest
+│   │   ├── InformedConsentPage.jsx
+│   │   └── AdminPage.jsx         # Admin dashboard
+│   │
+│   ├── Chat/
+│   │   ├── ChatWindow.jsx        # Chat message display
+│   │   ├── ChatInput.jsx         # Input form with send button
+│   │   └── MessageBubble.jsx     # Individual message rendering
+│   │
+│   ├── Material/
+│   │   ├── ModuleCard.jsx        # Module selector
+│   │   ├── SectionViewer.jsx     # Content display
+│   │   └── NavigationButton.jsx   # Previous/Next buttons
+│   │
+│   ├── Questionnaire/
+│   │   ├── SUSForm.jsx           # SUS questions
+│   │   ├── PrePostForm.jsx       # Multiple choice form
+│   │   ├── ScoreDisplay.jsx      # Result display
+│   │   └── ExportButton.jsx      # CSV export
+│   │
+│   └── Common/
+│       ├── Button.jsx
+│       ├── Card.jsx
+│       ├── Modal.jsx
+│       └── LoadingSpinner.jsx
+│
+├── services/
+│   ├── api.js                    # API client (axios/fetch)
+│   ├── chatService.js            # Chat interaction logic
+│   ├── materialService.js        # Material loading
+│   └── questionnaireService.js   # Questionnaire logic
+│
+├── styles/
+│   ├── global.css                # Global styles
+│   ├── accessibility.css         # WCAG compliance
+│   ├── responsive.css            # Breakpoints
+│   └── theme.css                 # Color palette
+│
+├── utils/
+│   ├── validators.js             # Input validation
+│   ├── formatters.js             # Date/score formatting
+│   └── localStorage.js           # Local session management
+│
+└── App.jsx
+```
+
+### Key UI Components Specifications
+
+#### 1. Header Navigation
+
+```
+┌─────────────────────────────────────────────────────┐
+│ [Logo] TensiCare              [☰ Mobile Menu]        │
+├─────────────────────────────────────────────────────┤
+│ Home | Materi | Chat | Kuesioner | Admin           │
+└─────────────────────────────────────────────────────┘
+```
+
+**Accessibility:**
+- Font size: 16px (body), 20px (heading)
+- Touch target: 44x44px minimum
+- Contrast: 4.5:1
+- ARIA labels on all interactive elements
+
+#### 2. Material Viewer
+
+```
+┌──────────────────────────────────────────────────┐
+│ Mengenal Hipertensi (Modul 1/4)                  │
+├──────────────────────────────────────────────────┤
+│                                                   │
+│ Apa itu Hipertensi?                              │
+│                                                   │
+│ Hipertensi adalah kondisi ketika tekanan darah   │
+│ (angka atas pada hasil pengukuran) melebihi      │
+│ 140/90 mmHg...                                    │
+│                                                   │
+│ [◄ Modul Sebelumnya] [Modul Berikutnya ►]        │
+│                                                   │
+└──────────────────────────────────────────────────┘
+```
+
+#### 3. Chat Interface
+
+```
+┌────────────────────────────────────────────────────┐
+│ Chat dengan TensiCare                              │
+├────────────────────────────────────────────────────┤
+│                                                     │
+│ ⓘ Chatbot ini bukan pengganti tenaga kesehatan     │
+│                                                     │
+│ [Assistant]: Halo! Ada yang bisa saya bantu?       │
+│                                                     │
+│ [User]: Obat apa yang cocok untuk saya?           │
+│                                                     │
+│ [Assistant]: Pemilihan obat harus berdasarkan...  │
+│              📄 Sumber: Aturan Pakai Obat          │
+│                                                     │
+├────────────────────────────────────────────────────┤
+│ Tanyakan sesuatu...  [Kirim ↵]                     │
+└────────────────────────────────────────────────────┘
+```
+
+#### 4. Questionnaire Form
+
+```
+┌────────────────────────────────────────────────────┐
+│ System Usability Scale (SUS)                       │
+├────────────────────────────────────────────────────┤
+│                                                     │
+│ 1. Saya puas menggunakan platform ini              │
+│                                                     │
+│    ◯ Sangat Tidak Setuju                           │
+│    ◯ Tidak Setuju                                  │
+│    ◯ Netral        ◯ Setuju                        │
+│    ◯ Sangat Setuju                                 │
+│                                                     │
+│ [Lanjut ke pertanyaan berikutnya ►]               │
+│                                                     │
+└────────────────────────────────────────────────────┘
+```
+
+---
+
+## Testing Strategy
+
+### Testability Assessment
+
+Since TensiCare is a web application with **RAG-based logic, data transformations, and business rules**, we assess whether property-based testing (PBT) is applicable:
+
+**Features suitable for PBT:**
+- RAG relevance filtering (for any query, similarity score calculation should be consistent)
+- Questionnaire scoring algorithms (SUS calculation should work for any valid input)
+- Dangerous symptom detection (fuzzy matching should consistently identify symptoms)
+- Input sanitization (all inputs should be properly escaped)
+
+**Features NOT suitable for PBT:**
+- UI rendering (use snapshot/visual regression tests instead)
+- Simple CRUD operations (use example-based tests instead)
+- Admin authentication (use integration tests with mock login)
+
+**Conclusion:** PBT is appropriate for data processing layers (RAG, scoring) but NOT for UI rendering or simple CRUD. We will implement both property-based tests (for algorithms) and example-based tests (for UI/CRUD).
+
+### Unit Testing Strategy
+
+```
+Test Coverage by Component:
+
+1. CHAT SERVICE (Property-Based Tests)
+   - Property: For any sanitized query, relevance score should be [0.0, 1.0]
+   - Property: For any set of materials, top-K retrieval maintains ordering by score
+   - Property: Dangerous symptom detection correctly identifies at 80%+ similarity
+   - Examples: Test specific symptoms, edge cases (capitalization, typos)
+
+2. QUESTIONNAIRE SERVICE (Property-Based Tests)
+   - Property: SUS scoring formula produces valid [0, 100] score for any input
+   - Property: Pretest/Posttest scoring produces valid percentage [0%, 100%]
+   - Examples: Test boundary cases (all correct, all wrong, mixed)
+
+3. MATERIAL SERVICE (Example-Based Tests)
+   - Load materials.json and verify 4 modules present
+   - Verify sections can be accessed without errors
+   - Verify keyword extraction works correctly
+
+4. API ENDPOINTS (Integration Tests)
+   - Test POST /api/chat with mocked LLM
+   - Test POST /api/questionnaire/submit with various input
+   - Test GET /api/admin/logs with authentication
+
+5. UI COMPONENTS (Example-Based + Snapshot Tests)
+   - ChatWindow renders messages correctly
+   - MaterialViewer navigates between modules
+   - Forms submit without errors
+```
+
+### Test Configuration
+
+```javascript
+// Jest configuration for unit tests
+module.exports = {
+  testEnvironment: 'node',
+  collectCoverageFrom: [
+    'src/**/*.js',
+    '!src/**/*.test.js',
+    '!src/index.js'
+  ],
+  coverageThreshold: {
+    global: {
+      branches: 70,
+      functions: 70,
+      lines: 70,
+      statements: 70
+    }
+  }
+};
+
+// Property-based testing with fast-check
+// Example: Chat relevance score property
+describe('Chat Service - RAG Properties', () => {
+  
+  test(
+    'Property: Relevance score always in [0.0, 1.0]',
+    fc.property(
+      fc.string({minLength: 1, maxLength: 500}),
+      fc.array(fc.string({minLength: 10, maxLength: 1000}), {minLength: 1}),
+      (query, materials) => {
+        const score = calculateRelevanceScore(query, materials);
+        expect(score).toBeGreaterThanOrEqual(0.0);
+        expect(score).toBeLessThanOrEqual(1.0);
+      }
+    )
+  );
+
+  test(
+    'Property: Top-K retrieval maintains score ordering',
+    fc.property(
+      fc.array(
+        fc.record({
+          id: fc.string(),
+          score: fc.float({min: 0, max: 1, noNaN: true})
+        }),
+        {minLength: 3, maxLength: 10}
+      ),
+      (materials) => {
+        const topK = getTopKMaterials(materials, 3);
+        for (let i = 0; i < topK.length - 1; i++) {
+          expect(topK[i].score).toBeGreaterThanOrEqual(topK[i + 1].score);
+        }
+      }
+    )
+  );
+});
+```
+
+### Integration Testing Strategy
+
+```bash
+# Test dangerous symptom detection with real fuzzy matching
+npm run test:integration -- --testNamePattern="DangerousSymptomDetection"
+
+# Test API endpoints with mocked LLM
+npm run test:integration -- --testNamePattern="ChatEndpoint"
+
+# Test full questionnaire flow
+npm run test:integration -- --testNamePattern="QuestionnaireFlow"
+
+# Test admin authentication
+npm run test:integration -- --testNamePattern="AdminAuth"
+```
+
+---
+
+## Correctness Properties
+
+Since TensiCare is a web application focused on **RAG-based logic, data transformations, and business rules**, property-based testing (PBT) is applicable for core algorithmic components (RAG scoring, questionnaire algorithms, symptom detection) but NOT for UI rendering or simple CRUD operations.
+
+**Features suitable for PBT:**
+- RAG relevance filtering: *For any sanitized query, the cosine similarity score should consistently be in [0.0, 1.0]*
+- Questionnaire scoring: *For any set of valid answers, the SUS score calculation should produce a valid percentage in [0, 100]*
+- Dangerous symptom detection: *For any symptom description, fuzzy matching should correctly identify dangerous symptoms with 80%+ similarity*
+- Input sanitization: *For any user query containing HTML/JS injection attempts, the sanitized output should contain no executable code*
+
+**Features NOT suitable for PBT:**
+- UI rendering (use snapshot/visual regression tests)
+- Simple CRUD operations (use example-based tests)
+- Admin authentication (use integration tests)
+
+### Property 1: RAG Relevance Score Validity
+
+*For any sanitized user query and any set of material sections, the calculated relevance score SHALL be a valid number in the range [0.0, 1.0]*
+
+**Validates: Requirements 5.1, 5.2, 5.3**
+
+### Property 2: Top-K Retrieval Maintains Score Ordering
+
+*For any set of materials with associated relevance scores, the top-K retrieval function SHALL return materials ordered in descending order of relevance score*
+
+**Validates: Requirements 5.1, 5.2**
+
+### Property 3: Dangerous Symptom Detection Accuracy
+
+*For any symptom description containing or closely matching dangerous keywords (nyeri dada, sesak napas, lemah satu sisi, pusing berat) with ≥80% fuzzy similarity, the detection function SHALL return true and identify the specific symptom*
+
+**Validates: Requirements 6.1, 6.2**
+
+### Property 4: Input Sanitization Removes Injection Patterns
+
+*For any user input containing HTML tags, JavaScript patterns, or SQL-like injection attempts, the sanitization function SHALL remove all such patterns and return a clean query without executable code*
+
+**Validates: Requirements 5.1, 13.1**
+
+### Property 5: SUS Scoring Formula Produces Valid Result
+
+*For any set of valid SUS answers (10 questions, each scored 1-5), the SUS scoring formula SHALL calculate a final score in the range [0, 100]*
+
+**Validates: Requirements 8.4, 9.1**
+
+### Property 6: Pretest/Posttest Scoring Produces Valid Percentage
+
+*For any set of multiple-choice answers to Pretest or Posttest questions, the scoring function SHALL calculate a correct answer percentage in the range [0%, 100%]*
+
+**Validates: Requirements 8.5, 10.1**
+
+## Error Handling
+
+### Error Categories & Responses
+
+```json
+{
+  "error_categories": [
+    {
+      "category": "INPUT_VALIDATION",
+      "examples": ["Empty query", "Query > 500 chars", "Invalid form input"],
+      "user_message": "Data yang Anda masukkan tidak valid. Silakan coba lagi.",
+      "log_level": "INFO"
+    },
+    {
+      "category": "BUSINESS_LOGIC",
+      "examples": ["No relevant materials found", "Dangerous symptom detected"],
+      "user_message": "Pertanyaan Anda memerlukan konsultasi dengan tenaga kesehatan.",
+      "log_level": "INFO"
+    },
+    {
+      "category": "LLM_API",
+      "examples": ["OpenAI API timeout", "Rate limit exceeded"],
+      "user_message": "Maaf, ada kesalahan teknis. Silakan coba lagi dalam beberapa saat.",
+      "log_level": "ERROR"
+    },
+    {
+      "category": "DATABASE",
+      "examples": ["Connection failed", "Query timeout"],
+      "user_message": "Maaf, ada kesalahan sistem. Hubungi administrator.",
+      "log_level": "ERROR"
+    },
+    {
+      "category": "AUTHENTICATION",
+      "examples": ["Invalid password", "Session expired"],
+      "user_message": "Password salah atau sesi Anda telah berakhir. Silakan login kembali.",
+      "log_level": "WARN"
+    }
+  ]
+}
+```
+
+### Global Error Handler (Backend)
+
+```javascript
+app.use((err, req, res, next) => {
+  const errorResponse = {
+    success: false,
+    error: {
+      type: err.type || 'UNKNOWN_ERROR',
+      message: err.userMessage || 'Terjadi kesalahan. Silakan coba lagi.',
+      timestamp: new Date().toISOString()
+    }
+  };
+
+  // Log error with sanitization (no PII)
+  logger.error({
+    type: err.type,
+    endpoint: req.path,
+    method: req.method,
+    statusCode: err.statusCode || 500
+  });
+
+  res.status(err.statusCode || 500).json(errorResponse);
+});
+```
+
+---
+
+## Security Implementation
+
+### Authentication & Authorization
+
+```
+Admin Panel Access Flow:
+
+User Request
+    │
+    ├─ 1. PASSWORD HASH VERIFICATION
+    │  - Use bcrypt with 12 rounds
+    │  - Compare hashed password from request with stored hash
+    │  - Return 401 if mismatch
+    │
+    ├─ 2. SESSION TOKEN GENERATION
+    │  - Create JWT with: {adminId, timestamp, exp: now + 24h}
+    │  - Sign with SECRET_KEY from environment
+    │  - Return token to client
+    │
+    ├─ 3. MIDDLEWARE PROTECTION
+    │  - Check Authorization header for JWT
+    │  - Verify signature and expiration
+    │  - Attach admin info to request context
+    │  - Return 401 if token invalid/expired
+    │
+    └─ 4. ACCESS CONTROL
+       - GET /api/admin/* requires admin role
+       - Only authenticated users can export data
+```
+
+### Input Validation & Sanitization
+
+```javascript
+// Sanitize user query before processing
+function sanitizeQuery(query) {
+  // 1. Remove HTML/JS tags
+  let sanitized = query.replace(/<[^>]*>/g, '');
+  
+  // 2. Remove script execution patterns
+  sanitized = sanitized.replace(/javascript:/gi, '');
+  sanitized = sanitized.replace(/on\w+\s*=/gi, '');
+  
+  // 3. Limit length
+  sanitized = sanitized.substring(0, 500);
+  
+  // 4. Normalize whitespace
+  sanitized = sanitized.trim().replace(/\s+/g, ' ');
+  
+  return sanitized;
+}
+
+// Validate form input
+function validateQuestionnaireResponse(response) {
+  const { questionnaireType, answers } = response;
+  
+  // Validate type
+  if (!['SUS', 'PRETEST', 'POSTTEST'].includes(questionnaireType)) {
+    throw new Error('Invalid questionnaire type');
+  }
+  
+  // Validate answers format
+  if (typeof answers !== 'object' || Array.isArray(answers)) {
+    throw new Error('Answers must be an object');
+  }
+  
+  // Validate answer values (1-5 for SUS, a-d for Pretest/Posttest)
+  Object.entries(answers).forEach(([qId, answer]) => {
+    if (questionnaireType === 'SUS') {
+      if (![1, 2, 3, 4, 5].includes(answer)) {
+        throw new Error(`Invalid SUS answer: ${answer}`);
+      }
+    } else {
+      if (!['a', 'b', 'c', 'd'].includes(answer)) {
+        throw new Error(`Invalid option: ${answer}`);
+      }
+    }
+  });
+  
+  return true;
+}
+```
+
+### HTTPS & Data Encryption
+
+```
+Deployment Security Checklist:
+
+✓ HTTPS Configuration
+  - Install SSL certificate (Let's Encrypt recommended)
+  - Configure HSTS header (max-age=31536000)
+  - Redirect HTTP → HTTPS
+  
+✓ Database Encryption
+  - Enable encryption at rest (PostgreSQL pgcrypto)
+  - Use SSL/TLS for database connections
+  
+✓ Environment Variables
+  - NEVER commit .env file
+  - Use .env.example template
+  - Inject via CI/CD pipeline
+  
+✓ API Key Management
+  - Store LLM API keys in environment variables
+  - Rotate keys regularly
+  - Monitor API usage for suspicious activity
+  
+✓ CORS Configuration
+  - Restrict to trusted origins only
+  - Whitelist specific endpoints
+  - Reject requests with invalid origin headers
+```
+
+### CORS Configuration
+
+```javascript
+const corsOptions = {
+  origin: process.env.ALLOWED_ORIGINS?.split(',') || ['http://localhost:3000'],
+  credentials: true,
+  optionsSuccessStatus: 200,
+  methods: ['GET', 'POST'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+};
+
+app.use(cors(corsOptions));
+
+// Additional security headers
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('X-XSS-Protection', '1; mode=block');
+  res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  next();
+});
+```
+
+---
+
+## API Endpoints Specification
+
+### 1. GET /api/materials/:moduleId
+
+**Purpose**: Retrieve educational material for a specific module
+
+**Parameters**:
+- `moduleId` (path): One of [modul_1, modul_2, modul_3, modul_4]
+
+**Request**:
+```bash
+GET /api/materials/modul_1 HTTP/1.1
+Host: api.tensicare.local
+```
+
+**Response (200 OK)**:
+```json
+{
+  "success": true,
+  "data": {
+    "id": "modul_1",
+    "title": "Mengenal Hipertensi",
+    "description": "Pemahaman dasar tentang hipertensi dan faktor risiko",
+    "order": 1,
+    "sections": [
+      {
+        "id": "1_1",
+        "title": "Apa itu Hipertensi?",
+        "content": "Hipertensi adalah kondisi...",
+        "keywords": ["hipertensi", "tekanan darah tinggi"],
+        "validated": true,
+        "validated_date": "2024-01-15"
+      }
+    ]
+  }
+}
+```
+
+**Errors**:
+- 400: Invalid moduleId
+- 404: Module not found
+- 500: Server error
+
+---
+
+### 2. POST /api/chat
+
+**Purpose**: Submit question to chatbot and receive RAG-based answer
+
+**Request Body**:
+```json
+{
+  "query": "Bagaimana cara minum obat yang benar?",
+  "respondent_code": "TRIOKANDA-001",
+  "session_id": "sess_abc123"
+}
+```
+
+**Request**:
+```bash
+POST /api/chat HTTP/1.1
+Host: api.tensicare.local
+Content-Type: application/json
+
+{
+  "query": "Obat apa yang sebaiknya diminum?",
+  "respondent_code": "TRIOKANDA-001"
+}
+```
+
+**Response (200 OK)**:
+```json
+{
+  "success": true,
+  "data": {
+    "response": "Pemilihan obat harus berdasarkan resep dokter yang telah disesuaikan dengan kondisi kesehatan Anda.",
+    "sources": [
+      {
+        "moduleId": "modul_2",
+        "moduleName": "Aturan Pakai Obat",
+        "sectionId": "2_1",
+        "sectionName": "Cara Minum Obat dengan Benar",
+        "relevanceScore": 0.89
+      }
+    ],
+    "disclaimer": "Chatbot ini bukan pengganti tenaga kesehatan...",
+    "isDangerousSymptom": false,
+    "responseTime": 1200
+  }
+}
+```
+
+**Response (200 OK) - Dangerous Symptom**:
+```json
+{
+  "success": true,
+  "data": {
+    "isDangerousSymptom": true,
+    "alertMessage": "⚠️ KONDISI DARURAT: Silakan pergi ke fasilitas kesehatan terdekat atau hubungi ambulans (118/119)",
+    "responseTime": 450
+  }
+}
+```
+
+**Errors**:
+- 400: Invalid request body or empty query
+- 401: Unauthorized (must have respondent_code)
+- 503: LLM service unavailable
+
+---
+
+### 3. POST /api/questionnaire/submit
+
+**Purpose**: Submit questionnaire response (SUS, Pretest, or Posttest)
+
+**Request Body**:
+```json
+{
+  "respondent_code": "TRIOKANDA-001",
+  "questionnaire_type": "SUS",
+  "responses": {
+    "sus_1": 4,
+    "sus_2": 2,
+    "sus_3": 5,
+    "sus_4": 1,
+    "sus_5": 4,
+    "sus_6": 3,
+    "sus_7": 5,
+    "sus_8": 2,
+    "sus_9": 4,
+    "sus_10": 3
+  }
+}
+```
+
+**Response (200 OK)**:
+```json
+{
+  "success": true,
+  "data": {
+    "questionnaire_type": "SUS",
+    "calculated_score": 72.5,
+    "percentage_correct": null,
+    "submitted_at": "2024-01-20T14:30:00Z",
+    "message": "Terima kasih telah mengisi SUS. Skor Anda: 72.5/100"
+  }
+}
+```
+
+**Errors**:
+- 400: Invalid response format or invalid answer values
+- 404: Questionnaire type not found
+- 409: Respondent already submitted this questionnaire
+
+---
+
+### 4. GET /api/admin/logs
+
+**Purpose**: Retrieve chatbot interaction logs (admin only)
+
+**Query Parameters**:
+- `start_date`: ISO format (2024-01-01)
+- `end_date`: ISO format (2024-01-31)
+- `search_query`: Search term in user query (optional)
+
+**Request**:
+```bash
+GET /api/admin/logs?start_date=2024-01-01&end_date=2024-01-31 HTTP/1.1
+Host: api.tensicare.local
+Authorization: Bearer eyJhbGc...
+```
+
+**Response (200 OK)**:
+```json
+{
+  "success": true,
+  "data": {
+    "total_count": 150,
+    "logs": [
+      {
+        "id": "log_123",
+        "respondent_code": "TRIOKANDA-001",
+        "timestamp": "2024-01-20T14:30:00Z",
+        "user_query": "Obat apa yang sebaiknya diminum?",
+        "chatbot_response": "Pemilihan obat berdasarkan resep dokter...",
+        "source_materials": ["modul_2"],
+        "confidence_score": 0.89,
+        "is_dangerous_symptom": false,
+        "response_time_ms": 1200
+      }
+    ]
+  }
+}
+```
+
+**Errors**:
+- 401: Unauthorized (invalid or missing auth token)
+- 403: Forbidden (insufficient permissions)
+
+---
+
+### 5. GET /api/admin/questionnaire-data
+
+**Purpose**: Export all questionnaire responses as CSV (admin only)
+
+**Query Parameters**:
+- `questionnaire_type`: SUS | PRETEST | POSTTEST (optional, default: all)
+- `format`: csv | json (default: csv)
+
+**Request**:
+```bash
+GET /api/admin/questionnaire-data?questionnaire_type=SUS&format=csv HTTP/1.1
+Host: api.tensicare.local
+Authorization: Bearer eyJhbGc...
+```
+
+**Response (200 OK - CSV)**:
+```
+Kode Responden,Waktu Pengisian,Jenis Kuesioner,Skor,Jawaban Detail
+TRIOKANDA-001,2024-01-20T14:30:00Z,SUS,72.5,"sus_1:4,sus_2:2,sus_3:5,sus_4:1,sus_5:4,sus_6:3,sus_7:5,sus_8:2,sus_9:4,sus_10:3"
+TRIOKANDA-002,2024-01-20T15:15:00Z,PRETEST,80,"pretest_1:a,pretest_2:b,pretest_3:a,pretest_4:c,pretest_5:d"
+```
+
+**Errors**:
+- 401: Unauthorized
+- 403: Forbidden
+
+---
+
+### 6. POST /api/informed-consent
+
+**Purpose**: Save informed consent acknowledgment
+
+**Request Body**:
+```json
+{
+  "respondent_code": "TRIOKANDA-001",
+  "consent_given": true,
+  "platform_purpose_acknowledged": true,
+  "data_usage_acknowledged": true,
+  "privacy_policy_acknowledged": true
+}
+```
+
+**Response (200 OK)**:
+```json
+{
+  "success": true,
+  "data": {
+    "respondent_code": "TRIOKANDA-001",
+    "consent_saved": true,
+    "timestamp": "2024-01-20T14:00:00Z"
+  }
+}
+```
+
+**Errors**:
+- 400: Missing required fields
+- 409: Respondent code already has consent record
+
+---
+
+## Accessibility (WCAG 2.1 AA) Implementation
+
+### Typography Standards
+
+| Element | Size | Weight | Line Height | Usage |
+|---------|------|--------|-------------|-------|
+| H1 (Heading 1) | 28px | Bold (700) | 1.3 | Page titles |
+| H2 (Heading 2) | 24px | Bold (700) | 1.3 | Section headers |
+| H3 (Heading 3) | 20px | Bold (700) | 1.3 | Subsection headers |
+| Body Text | 16px | Regular (400) | 1.6 | Main content |
+| Small Text | 14px | Regular (400) | 1.6 | Secondary info |
+| Label | 16px | Regular (400) | 1.6 | Form labels |
+
+### Color Contrast
+
+```css
+/* Primary interaction color */
+--primary: #2563eb;      /* Blue */
+--primary-text: #ffffff; /* White */
+/* Contrast ratio: 8.59:1 ✓ */
+
+/* Danger/Alert color */
+--danger: #dc2626;       /* Red */
+--danger-text: #ffffff;  /* White */
+/* Contrast ratio: 5.74:1 ✓ */
+
+/* Background & neutral */
+--bg-primary: #ffffff;   /* White */
+--text-primary: #111827; /* Near black */
+/* Contrast ratio: 18.5:1 ✓ */
+
+/* Disabled state */
+--disabled: #9ca3af;     /* Gray */
+--disabled-text: #ffffff;
+/* Contrast ratio: 4.54:1 ✓ */
+```
+
+### Touch Target Sizing
+
+```css
+/* All clickable elements minimum 44x44px */
+button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 12px 20px;
+}
+
+a {
+  display: inline-block;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 12px 20px;
+}
+
+/* Touch target spacing: minimum 8px between targets */
+button + button {
+  margin-left: 8px;
+}
+```
+
+### ARIA Labels & Semantic HTML
+
+```html
+<!-- Good: Semantic HTML with ARIA -->
+<button aria-label="Kirim pertanyaan">
+  <svg aria-hidden="true"><!-- icon --></svg>
+  Kirim
+</button>
+
+<!-- Good: Form labels -->
+<label for="chat-input">Tanyakan sesuatu:</label>
+<input id="chat-input" type="text" />
+
+<!-- Good: Navigation landmarks -->
+<nav aria-label="Navigasi utama">
+  <a href="/">Beranda</a>
+  <a href="/material">Materi</a>
+</nav>
+
+<!-- Good: Live region for chat messages -->
+<div role="log" aria-live="polite" aria-label="Chat history">
+  <!-- Messages added here dynamically -->
+</div>
+```
+
+### Responsive Breakpoints
+
+```css
+/* Mobile First Approach */
+
+/* Mobile (default, 320px+) */
+body { font-size: 16px; }
+.container { width: 100%; padding: 16px; }
+
+/* Tablet (768px+) */
+@media (min-width: 768px) {
+  body { font-size: 16px; }
+  .container { width: 100%; max-width: 750px; padding: 24px; }
+}
+
+/* Desktop (1024px+) */
+@media (min-width: 1024px) {
+  body { font-size: 16px; }
+  .container { width: 100%; max-width: 1024px; padding: 32px; }
+}
+
+/* Large Desktop (1280px+) */
+@media (min-width: 1280px) {
+  body { font-size: 16px; }
+  .container { width: 100%; max-width: 1280px; padding: 40px; }
+}
+```
+
+---
+
+## Deployment Architecture
+
+### Environment Configuration
+
+**File**: `.env.example`
+
+```bash
+# Frontend Configuration
+REACT_APP_API_URL=http://localhost:5000
+REACT_APP_ENV=development
+
+# Backend Configuration
+PORT=5000
+NODE_ENV=development
+LOG_LEVEL=info
+
+# Database
+DATABASE_URL=sqlite:./data/tensicare.db
+# Or for production:
+# DATABASE_URL=postgresql://user:password@host:5432/tensicare
+
+# LLM Service Configuration
+LLM_PROVIDER=openai          # Options: openai, anthropic, local
+OPENAI_API_KEY=sk-...        # If using OpenAI
+OPENAI_MODEL=gpt-3.5-turbo
+OPENAI_EMBEDDING_MODEL=text-embedding-3-small
+
+# Admin Configuration
+ADMIN_PASSWORD_HASH=$2b$12$...  # Bcrypt hash
+SESSION_SECRET=your-secret-key-here
+
+# CORS Configuration
+ALLOWED_ORIGINS=http://localhost:3000,http://localhost:5000
+
+# Security
+HTTPS_ENABLED=true
+SSL_CERT_PATH=/etc/ssl/certs/tensicare.crt
+SSL_KEY_PATH=/etc/ssl/private/tensicare.key
+
+# File Storage
+MATERIALS_FILE_PATH=./data/materials.json
+QUESTIONNAIRES_FILE_PATH=./data/questionnaires.json
+```
+
+### Docker Deployment
+
+**File**: `Dockerfile`
+
+```dockerfile
+FROM node:18-alpine
+
+WORKDIR /app
+
+# Copy package files
+COPY package*.json ./
+
+# Install dependencies
+RUN npm ci --only=production
+
+# Copy application code
+COPY . .
+
+# Expose port
+EXPOSE 5000
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+  CMD node -e "require('http').get('http://localhost:5000/health', (r) => {if (r.statusCode !== 200) throw new Error(r.statusCode)})"
+
+# Start application
+CMD ["npm", "start"]
+```
+
+**File**: `docker-compose.yml`
+
+```yaml
+version: '3.9'
+
+services:
+  app:
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://tensicare:password@db:5432/tensicare
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+    depends_on:
+      - db
+    restart: unless-stopped
+
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: tensicare
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: tensicare
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+```
+
+### Deployment Checklist
+
+```markdown
+## Pre-Deployment Checklist
+
+### Security
+- [ ] All API keys in environment variables (not in code)
+- [ ] HTTPS certificate installed and configured
+- [ ] Admin password hashed with bcrypt
+- [ ] Database credentials in .env, not in code
+- [ ] CORS origins whitelisted
+- [ ] Security headers configured (HSTS, X-Frame-Options, etc.)
+
+### Performance
+- [ ] Database indexes created
+- [ ] API response times < 3 seconds
+- [ ] Page load times < 2 seconds (measured)
+- [ ] Chat streaming enabled (if applicable)
+- [ ] Static assets cached (CDN or HTTP cache headers)
+
+### Database
+- [ ] Database initialized with schema
+- [ ] Migrations tested
+- [ ] Backups configured
+- [ ] Encryption at rest enabled
+
+### Monitoring
+- [ ] Logging configured (ELK stack or similar)
+- [ ] Error alerting configured
+- [ ] Performance monitoring enabled
+- [ ] Log retention policy set (90 days recommended)
+
+### Documentation
+- [ ] README.md updated
+- [ ] API documentation generated (Swagger/OpenAPI)
+- [ ] Admin user manual created
+- [ ] Emergency runbooks prepared
+
+### Testing
+- [ ] All unit tests passing
+- [ ] Integration tests passing
+- [ ] Load test completed (simulating 100 concurrent users)
+- [ ] Security penetration test (optional but recommended)
+- [ ] Manual smoke test on staging
+
+### Backup & Recovery
+- [ ] Backup strategy defined
+- [ ] Recovery procedures tested
+- [ ] RTO/RPO targets documented
+```
+
+---
+
+## Performance Targets
+
+| Metric | Target | Measurement |
+|--------|--------|-------------|
+| Chat API Response | < 3 seconds | P95 latency |
+| Page Load Time | < 2 seconds | First Contentful Paint |
+| Material Load | < 500ms | GET /api/materials |
+| Questionnaire Submit | < 1 second | POST /api/questionnaire |
+| Admin Login | < 2 seconds | Password verification + JWT generation |
+| Dangerous Symptom Detection | < 500ms | Fuzzy matching latency |
+
+---
+
+## Conclusion
+
+This design document provides a comprehensive technical blueprint for the TensiCare platform, addressing all 17 requirements while maintaining focus on simplicity, accessibility, and security. The architecture supports:
+
+1. ✅ Responsive web access (mobile/desktop)
+2. ✅ Structured educational content (4 modules)
+3. ✅ RAG-based chatbot with safety guardrails
+4. ✅ Comprehensive questionnaire system (SUS/Pretest/Posttest)
+5. ✅ Secure admin dashboard
+6. ✅ Full audit trail and data privacy
+7. ✅ WCAG 2.1 AA accessibility compliance
+8. ✅ Scalability for Puskesmas deployments
+9. ✅ Clear deployment and maintenance procedures
+
+The MVP scope maintains focus on core functionality with clear extension points for future enhancements like gamification, advanced analytics, or mobile app deployment.

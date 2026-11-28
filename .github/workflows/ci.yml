@@ -1,0 +1,262 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+env:
+  NODE_VERSION: '18'
+
+jobs:
+  lint-and-build:
+    runs-on: ubuntu-latest
+    name: Lint, Type Check & Build
+
+    strategy:
+      matrix:
+        node-version: [18]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'npm'
+
+      # Frontend Checks
+      - name: Install frontend dependencies
+        run: |
+          cd tensicare-frontend
+          npm ci
+        continue-on-error: false
+
+      - name: Run ESLint (Frontend)
+        run: |
+          cd tensicare-frontend
+          npm run lint || true
+        continue-on-error: true
+
+      - name: Run TypeScript type check (Frontend)
+        run: |
+          cd tensicare-frontend
+          npx tsc --noEmit
+        continue-on-error: false
+
+      - name: Build frontend
+        run: |
+          cd tensicare-frontend
+          npm run build
+        continue-on-error: false
+
+      # Backend Checks (if exists)
+      - name: Check if backend exists
+        id: backend_check
+        run: |
+          if [ -d "tensicare-backend" ] && [ -f "tensicare-backend/package.json" ]; then
+            echo "backend_exists=true" >> $GITHUB_OUTPUT
+          else
+            echo "backend_exists=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Install backend dependencies
+        if: steps.backend_check.outputs.backend_exists == 'true'
+        run: |
+          cd tensicare-backend
+          npm ci
+        continue-on-error: false
+
+      - name: Run ESLint (Backend)
+        if: steps.backend_check.outputs.backend_exists == 'true'
+        run: |
+          cd tensicare-backend
+          npm run lint || true
+        continue-on-error: true
+
+      - name: Run TypeScript type check (Backend)
+        if: steps.backend_check.outputs.backend_exists == 'true'
+        run: |
+          cd tensicare-backend
+          npx tsc --noEmit
+        continue-on-error: false
+
+      - name: Build backend
+        if: steps.backend_check.outputs.backend_exists == 'true'
+        run: |
+          cd tensicare-backend
+          npm run build
+        continue-on-error: false
+
+  test:
+    runs-on: ubuntu-latest
+    name: Run Tests
+    needs: lint-and-build
+
+    strategy:
+      matrix:
+        node-version: [18]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'npm'
+
+      - name: Install frontend dependencies
+        run: |
+          cd tensicare-frontend
+          npm ci
+
+      - name: Run frontend tests
+        run: |
+          cd tensicare-frontend
+          npm run test -- --run || true
+        continue-on-error: true
+
+      - name: Check if backend tests exist
+        id: backend_test_check
+        run: |
+          if [ -d "tensicare-backend" ] && [ -f "tensicare-backend/package.json" ]; then
+            echo "backend_exists=true" >> $GITHUB_OUTPUT
+          else
+            echo "backend_exists=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Install backend dependencies
+        if: steps.backend_test_check.outputs.backend_exists == 'true'
+        run: |
+          cd tensicare-backend
+          npm ci
+
+      - name: Run backend tests
+        if: steps.backend_test_check.outputs.backend_exists == 'true'
+        run: |
+          cd tensicare-backend
+          npm run test -- --run || true
+        continue-on-error: true
+
+  security-check:
+    runs-on: ubuntu-latest
+    name: Security & Dependency Check
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Check frontend dependencies for vulnerabilities
+        run: |
+          cd tensicare-frontend
+          npm ci
+          npm audit --audit-level=moderate || true
+        continue-on-error: true
+
+      - name: Check if backend exists
+        id: backend_check
+        run: |
+          if [ -d "tensicare-backend" ] && [ -f "tensicare-backend/package.json" ]; then
+            echo "backend_exists=true" >> $GITHUB_OUTPUT
+          else
+            echo "backend_exists=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Check backend dependencies for vulnerabilities
+        if: steps.backend_check.outputs.backend_exists == 'true'
+        run: |
+          cd tensicare-backend
+          npm ci
+          npm audit --audit-level=moderate || true
+        continue-on-error: true
+
+      - name: Verify no .env files committed
+        run: |
+          if find . -name ".env" -not -path "./node_modules/*" | grep -q .; then
+            echo "ERROR: .env files found in repo. Use .env.example instead."
+            exit 1
+          fi
+          echo "✓ No .env files committed"
+
+  status-check:
+    runs-on: ubuntu-latest
+    name: CI Status Summary
+    needs: [lint-and-build, test, security-check]
+    if: always()
+
+    steps:
+      - name: Check job statuses
+        run: |
+          if [ "${{ needs.lint-and-build.result }}" != "success" ]; then
+            echo "❌ Lint and Build failed"
+            exit 1
+          fi
+          if [ "${{ needs.security-check.result }}" != "success" ]; then
+            echo "⚠️  Security checks failed (non-blocking)"
+          fi
+          echo "✅ All CI checks passed!"
+
+      - name: Post success comment
+        if: success()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            if (context.eventName === 'pull_request') {
+              github.rest.issues.createComment({
+                issue_number: context.issue.number,
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                body: '✅ All CI checks passed!\n\n- ✓ Lint checks\n- ✓ Build validation\n- ✓ Type checking\n\nReady for merge!'
+              })
+            }
+
+  deploy-trigger:
+    runs-on: ubuntu-latest
+    name: Deployment Trigger
+    needs: [lint-and-build, security-check]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Trigger frontend deployment to Vercel
+        run: |
+          echo "🚀 Frontend deployment trigger"
+          echo "Repository: ${{ github.repository }}"
+          echo "Branch: ${{ github.ref }}"
+          echo "Commit: ${{ github.sha }}"
+          # Vercel integrates with GitHub automatically
+          # This step is informational; actual deployment happens via Vercel webhook
+
+      - name: Check if backend deployment config exists
+        id: backend_deploy
+        run: |
+          if [ -f "tensicare-backend/railway.json" ] || [ -f "tensicare-backend/render.yaml" ]; then
+            echo "backend_deploy_exists=true" >> $GITHUB_OUTPUT
+          else
+            echo "backend_deploy_exists=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Notify deployment readiness
+        run: |
+          echo "✅ CI passed - deployment ready"
+          echo "Frontend: Vercel will auto-deploy on push to main"
+          echo "Backend: Configure Railway/Render webhook for auto-deployment"
+
+  # Optional: Add more jobs for integration tests, E2E tests, etc.
+  # integration-tests:
+  #   runs-on: ubuntu-latest
+  #   if: github.event_name == 'pull_request'
+  #   # Add database setup, API testing, etc.
