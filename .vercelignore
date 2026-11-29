@@ -1,0 +1,65 @@
+# Vercel Deployment Ignore File
+# This file tells Vercel which files/folders to skip during build
+
+# Node modules (will be installed fresh)
+node_modules/
+*/node_modules/
+
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Development
+.env
+.env.local
+.env.*.local
+.DS_Store
+
+# Build outputs
+dist/
+build/
+*/dist/
+*/build/
+
+# Logs
+*.log
+logs/
+
+# Testing
+.vitest/
+coverage/
+*.test.ts
+*.spec.ts
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temporary
+tmp/
+temp/
+*.tmp
+
+# Documentation (don't deploy, just reference)
+*.md
+!README.md
+
+# Backend specific (Vercel handles frontend only)
+tensicare-backend/
+
+# Optional: Keep if needed for reference
+.kiro/
+.github/workflows/
+CHECKLIST_LENGKAP.md
+HASIL_IMPLEMENTASI.md
+LAPORAN_FINAL.md
+PANDUAN_MEMULAI_CEPAT.md
+PERBAIKAN_FINAL_SUMMARY.md

@@ -1,0 +1,60 @@
+# Railway Deployment Ignore File
+# This file tells Railway which files/folders to skip during build
+
+# Node modules (will be installed fresh)
+node_modules/
+*/node_modules/
+
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Frontend specific (Railway handles backend only for this config)
+tensicare-frontend/node_modules/
+tensicare-frontend/dist/
+tensicare-frontend/.env
+tensicare-frontend/dist/
+
+# Development
+.env.local
+.env.*.local
+.DS_Store
+
+# Logs
+*.log
+logs/
+
+# Testing
+.vitest/
+coverage/
+*.test.ts
+*.spec.ts
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temporary
+tmp/
+temp/
+*.tmp
+
+# Documentation
+*.md
+!README.md
+
+# Optional configs
+.kiro/
+.github/workflows/
+
+# Build outputs (let Railway handle)
+dist/
+build/

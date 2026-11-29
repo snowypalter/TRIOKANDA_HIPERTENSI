@@ -58,7 +58,7 @@ Platform mengumpulkan 7 kovariat untuk analisis ANCOVA:
 2. **Nurihardiyanti, M.Farm** - Dosen Pembimbing Pendamping
 
 ### Institusi
-Universitas Airlangga - Program Studi Farmasi
+Institut Kesehatan Widya Dharma Husada Tangerang - Program Studi S1 Farmasi Klinik dan Komunitas
 
 ---
 
@@ -483,7 +483,7 @@ MIT License - Lihat file LICENSE untuk detail
 
 ## 🙏 Acknowledgments
 
-- Universitas Airlangga - Program Studi Farmasi
+- Institut Kesehatan Widya Dharma Husada Tangerang - Program Studi S1 Farmasi Klinik dan Komunitas
 - Google Gemini API untuk AI backend
 - Supabase untuk database infrastructure
 - React ecosystem untuk frontend framework

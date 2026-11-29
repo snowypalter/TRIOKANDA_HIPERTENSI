@@ -1,0 +1,39 @@
+{
+  "version": 2,
+  "buildCommand": "cd tensicare-frontend && npm run build",
+  "outputDirectory": "tensicare-frontend/dist",
+  "installCommand": "cd tensicare-frontend && npm install",
+  "env": {
+    "VITE_BACKEND_URL": "@vite-backend-url"
+  },
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/static/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    }
+  ],
+  "regions": [
+    "sin1",
+    "sfo1"
+  ]
+}
