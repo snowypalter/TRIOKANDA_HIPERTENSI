@@ -86,7 +86,7 @@ export interface ContentItem {
   items?: string[];
   headers?: string[];
   rows?: string[][];
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export interface QuizItem {

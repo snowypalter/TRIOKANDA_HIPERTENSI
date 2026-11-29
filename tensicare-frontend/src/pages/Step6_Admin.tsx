@@ -1,18 +1,38 @@
 import React, { useState } from 'react';
-import { ResearchData, ChatMessage } from '../types';
+import {
+  ArrowLeft,
+  BookMarked,
+  Bot,
+  CheckCircle2,
+  ClipboardCopy,
+  Download,
+  Gauge,
+  MessageSquare,
+  TrendingUp,
+  UserCheck,
+} from 'lucide-react';
+import { ResearchData } from '../types';
 import { calculateSUSScore, interpretSUSScore } from '../utils/questionnaire';
+import TensiCareLogo from '../components/brand/TensiCareLogo';
+import ResearchProgress from '../components/research/ResearchProgress';
+import RevealSection from '../components/motion/RevealSection';
 
 interface Step6Props {
   researchData: ResearchData;
+  onBackToHome?: () => void;
 }
 
-export const Step6_Admin: React.FC<Step6Props> = ({ researchData }) => {
+export const Step6_Admin: React.FC<Step6Props> = ({ researchData, onBackToHome }) => {
   const [copyStatus, setCopyStatus] = useState('');
 
   const susScore = calculateSUSScore(researchData.sus.responses);
   const susInterpretation = interpretSUSScore(susScore);
 
-  // Generate CSV data
+  const pretestSum = researchData.preTest.responses.reduce((acc, item) => acc + item.answer, 0);
+  const posttestSum = researchData.postTest.responses.reduce((acc, item) => acc + item.answer, 0);
+  const scoreDelta = posttestSum - pretestSum;
+
+  // Generate CSV data (exact schema & sections preserved)
   const generateCSV = (): string => {
     const lines: string[] = [];
 
@@ -85,138 +105,264 @@ export const Step6_Admin: React.FC<Step6Props> = ({ researchData }) => {
   const handleDownloadCSV = () => {
     const csv = generateCSV();
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
+    link.href = url;
     link.download = `tensicare_${researchData.participant.respondentCode}_${new Date().toISOString().split('T')[0]}.csv`;
+    document.body.appendChild(link);
     link.click();
-    
-    setCopyStatus('✓ File berhasil diunduh!');
-    setTimeout(() => setCopyStatus(''), 3000);
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    setCopyStatus('File CSV berhasil diunduh ke perangkat Anda.');
+    setTimeout(() => setCopyStatus(''), 3500);
   };
 
-  const handleCopyChatLog = () => {
-    const log = researchData.chatLog.messages
-      .map((m) => `${m.role}: ${m.content}`)
-      .join('\n\n');
-    navigator.clipboard.writeText(log);
-    
-    setCopyStatus('✓ Chat log berhasil dicopy!');
-    setTimeout(() => setCopyStatus(''), 3000);
+  const handleCopyChatLog = async () => {
+    const log =
+      researchData.chatLog.messages.length > 0
+        ? researchData.chatLog.messages.map((m) => `${m.role}: ${m.content}`).join('\n\n')
+        : 'Tidak ada percakapan chatbot dalam sesi ini.';
+
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(log);
+        setCopyStatus('Log chatbot berhasil disalin ke clipboard.');
+      } else {
+        setCopyStatus('Clipboard browser tidak tersedia; gunakan Unduh Data Lengkap (CSV).');
+      }
+    } catch {
+      setCopyStatus('Izin clipboard ditolak browser. Gunakan Unduh Data Lengkap (CSV).');
+    }
+
+    setTimeout(() => setCopyStatus(''), 3500);
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
-      <div className="max-w-6xl mx-auto">
+    <div className="min-h-screen bg-[#FAF8F5] py-8 px-4 sm:px-6">
+      <div className="max-w-5xl mx-auto space-y-6">
         {/* Header */}
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-800">TensiCare</h1>
-          <p className="text-gray-600">Admin Dashboard - Lihat Log Chatbot & Export Data</p>
-        </div>
+        <header className="text-center space-y-2">
+          <div className="flex justify-center">
+            <TensiCareLogo size="md" showTagline />
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1B4D4A] font-heading">
+            Ringkasan Hasil &amp; Ekspor Data Penelitian
+          </h1>
+          <p className="text-sm sm:text-base text-[#6B7476]">
+            Tahap 6: Ringkasan sesi responden, log interaksi chatbot, dan unduhan berkas CSV lokal
+          </p>
+        </header>
 
-        {/* Summary Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-          <div className="bg-blue-100 border-l-4 border-blue-600 rounded-lg p-4">
-            <p className="text-xs text-gray-600 font-semibold">KODE RESPONDEN</p>
-            <p className="text-2xl font-bold text-blue-600">{researchData.participant.respondentCode}</p>
+        <div className="bg-white rounded-3xl border border-[#E4E9E5] shadow-[0_14px_34px_rgb(27_77_74/7%)] p-5 sm:p-8 space-y-7">
+          <div className="sticky top-[46px] z-30 -mx-5 sm:-mx-8 -mt-5 sm:-mt-8 px-5 sm:px-8 py-3.5 bg-white/95 backdrop-blur-md border-b border-[#E4E9E5] rounded-t-3xl">
+            <ResearchProgress currentStep={6} />
           </div>
 
-          <div className="bg-green-100 border-l-4 border-green-600 rounded-lg p-4">
-            <p className="text-xs text-gray-600 font-semibold">SKOR SUS</p>
-            <p className="text-2xl font-bold text-green-600">{susScore.toFixed(1)}</p>
-            <p className="text-xs text-gray-600">{susInterpretation}</p>
-          </div>
-
-          <div className="bg-purple-100 border-l-4 border-purple-600 rounded-lg p-4">
-            <p className="text-xs text-gray-600 font-semibold">TOTAL CHAT</p>
-            <p className="text-2xl font-bold text-purple-600">{researchData.chatLog.messages.length}</p>
-          </div>
-
-          <div className="bg-orange-100 border-l-4 border-orange-600 rounded-lg p-4">
-            <p className="text-xs text-gray-600 font-semibold">PROGRES</p>
-            <p className="text-2xl font-bold text-orange-600">100%</p>
-            <p className="text-xs text-gray-600">Selesai</p>
-          </div>
-        </div>
-
-        {/* Export Buttons */}
-        <div className="bg-white rounded-lg shadow-lg p-6 mb-6">
-          <h2 className="text-xl font-bold text-gray-800 mb-4">📥 Unduh Data</h2>
-
-          <div className="space-y-3">
-            <button
-              onClick={handleDownloadCSV}
-              className="w-full flex items-center justify-between px-6 py-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg transition group"
-            >
-              <span>📊 Unduh Data Lengkap (CSV)</span>
-              <span className="text-xs bg-indigo-500 px-2 py-1 rounded">Profil + Pretest + Posttest + SUS + Chat</span>
-            </button>
-
-            <button
-              onClick={handleCopyChatLog}
-              className="w-full flex items-center justify-between px-6 py-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg transition"
-            >
-              <span>💬 Copy Chat Log ke Clipboard</span>
-              <span className="text-xs">{researchData.chatLog.messages.length} pesan</span>
-            </button>
-          </div>
-
-          {copyStatus && (
-            <div className="mt-3 p-3 bg-green-100 border border-green-400 text-green-700 rounded-lg text-sm">
-              {copyStatus}
-            </div>
-          )}
-        </div>
-
-        {/* Chat Log Viewer */}
-        <div className="bg-white rounded-lg shadow-lg p-6">
-          <h2 className="text-xl font-bold text-gray-800 mb-4">💬 Log Chatbot (Preview)</h2>
-
-          <div className="bg-gray-50 border border-gray-300 rounded-lg p-4 max-h-96 overflow-y-auto space-y-4">
-            {researchData.chatLog.messages.map((msg, idx) => (
-              <div key={idx} className={`p-3 rounded-lg ${
-                msg.role === 'user'
-                  ? 'bg-indigo-100 border-l-4 border-indigo-600'
-                  : 'bg-gray-200 border-l-4 border-gray-600'
-              }`}>
-                <div className="flex justify-between items-start mb-2">
-                  <span className="font-bold text-sm text-gray-700">
-                    {msg.role === 'user' ? '👤 Pasien' : '🤖 Asisten'}
-                  </span>
-                  <span className="text-xs text-gray-600">
-                    {new Date(msg.timestamp).toLocaleTimeString('id-ID')}
-                  </span>
-                </div>
-
-                <p className="text-sm text-gray-800 mb-2">{msg.content}</p>
-
-                {msg.sources && msg.sources.length > 0 && (
-                  <div className="mt-2 p-2 bg-white rounded border-l-2 border-blue-400">
-                    <p className="text-xs font-bold text-gray-700 mb-1">📚 Sumber:</p>
-                    {msg.sources.map((src, sidx) => (
-                      <p key={sidx} className="text-xs text-gray-600">
-                        • {src.title} ({src.source})
-                      </p>
-                    ))}
-                  </div>
-                )}
+          {/* Summary KPI Cards */}
+          <RevealSection stagger className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="tc-interactive-card rounded-2xl bg-[#EAF5F0] border border-[#DCECE5] p-4 sm:p-5">
+              <div className="flex items-center justify-between text-xs font-bold text-[#6B7476] mb-2">
+                <span>KODE RESPONDEN</span>
+                <UserCheck size={16} className="text-[#2A7B76]" aria-hidden="true" />
               </div>
-            ))}
+              <p className="text-2xl font-extrabold text-[#1B4D4A] font-mono tabular-nums">
+                {researchData.participant.respondentCode}
+              </p>
+              <p className="text-xs text-[#6B7476] mt-1">
+                {researchData.participant.age} tahun &bull;{' '}
+                {researchData.participant.gender === 'M' ? 'Laki-laki' : 'Perempuan'}
+              </p>
+            </div>
+
+            <div className="tc-interactive-card rounded-2xl bg-[#EAF5F0] border border-[#DCECE5] p-4 sm:p-5">
+              <div className="flex items-center justify-between text-xs font-bold text-[#6B7476] mb-2">
+                <span>PRETEST / POSTTEST</span>
+                <TrendingUp size={16} className="text-[#18794E]" aria-hidden="true" />
+              </div>
+              <p className="text-2xl font-extrabold text-[#1B4D4A] font-mono tabular-nums">
+                {pretestSum} <span className="text-sm font-sans font-medium text-[#6B7476]">&rarr;</span>{' '}
+                {posttestSum}
+              </p>
+              <p className="text-xs text-[#18794E] font-semibold mt-1 tabular-nums">
+                Selisih total skor: {scoreDelta >= 0 ? `+${scoreDelta}` : scoreDelta} poin (maks. 40)
+              </p>
+            </div>
+
+            <div className="tc-interactive-card rounded-2xl bg-[#EAF5F0] border border-[#DCECE5] p-4 sm:p-5">
+              <div className="flex items-center justify-between text-xs font-bold text-[#6B7476] mb-2">
+                <span>SKOR SUS</span>
+                <Gauge size={16} className="text-[#2A7B76]" aria-hidden="true" />
+              </div>
+              <p className="text-2xl font-extrabold text-[#1B4D4A] font-mono tabular-nums">
+                {susScore.toFixed(1)}
+              </p>
+              <p className="text-xs font-semibold text-[#2A7B76] mt-1">
+                Kategori: {susInterpretation}
+              </p>
+            </div>
+
+            <div className="tc-interactive-card rounded-2xl bg-[#EAF5F0] border border-[#DCECE5] p-4 sm:p-5">
+              <div className="flex items-center justify-between text-xs font-bold text-[#6B7476] mb-2">
+                <span>TOTAL CHATBOT</span>
+                <MessageSquare size={16} className="text-[#2A7B76]" aria-hidden="true" />
+              </div>
+              <p className="text-2xl font-extrabold text-[#1B4D4A] font-mono tabular-nums">
+                {researchData.chatLog.messages.length}
+              </p>
+              <p className="text-xs text-[#6B7476] mt-1">Pesan tercatat pada sesi ini</p>
+            </div>
+          </RevealSection>
+
+          {/* Export Actions */}
+          <div className="rounded-2xl border border-[#E4E9E5] bg-[#FAF8F5] p-5 sm:p-6 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h2 className="text-lg font-bold text-[#1B4D4A] font-heading">
+                  Unduh &amp; Salin Data Penelitian
+                </h2>
+                <p className="text-xs sm:text-sm text-[#6B7476]">
+                  Data diekspor secara langsung dari sesi browser Anda ke format CSV (Profil, Pretest, Posttest, SUS, dan Log Chatbot).
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={handleDownloadCSV}
+                className="tc-btn-primary w-full justify-between px-5 py-3.5 rounded-2xl"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Download size={18} aria-hidden="true" />
+                  <span>Unduh Data Lengkap (CSV)</span>
+                </span>
+                <span className="text-xs opacity-90 font-normal">Semua 6 Tahap</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleCopyChatLog}
+                className="tc-btn-secondary w-full justify-between px-5 py-3.5 rounded-2xl"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <ClipboardCopy size={18} aria-hidden="true" />
+                  <span>Salin Log Chatbot</span>
+                </span>
+                <span className="text-xs font-mono text-[#6B7476] tabular-nums">
+                  {researchData.chatLog.messages.length} pesan
+                </span>
+              </button>
+            </div>
+
+            {copyStatus && (
+              <div
+                key={copyStatus}
+                role="status"
+                className="tc-alert-enter p-3.5 rounded-xl bg-[#E7F5EC] border border-[#18794E]/25 text-[#1B4D4A] text-sm flex items-center gap-2"
+              >
+                <CheckCircle2 size={17} className="text-[#18794E] shrink-0" aria-hidden="true" />
+                <span>{copyStatus}</span>
+              </div>
+            )}
           </div>
 
-          <p className="text-xs text-gray-600 mt-4">
-            Total {researchData.chatLog.messages.length} pesan dalam sesi edukasi
-          </p>
-        </div>
+          {/* Chat Log Preview */}
+          <div className="rounded-2xl border border-[#E4E9E5] bg-white p-5 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-lg font-bold text-[#1B4D4A] font-heading">
+                Pratinjau Log Percakapan Chatbot
+              </h2>
+              <span className="text-xs font-mono text-[#6B7476] tabular-nums">
+                {researchData.chatLog.messages.length} pesan
+              </span>
+            </div>
 
-        {/* Summary Section */}
-        <div className="mt-6 bg-green-50 border-2 border-green-600 rounded-lg p-6">
-          <h3 className="text-lg font-bold text-green-700 mb-3">✅ Penelitian Selesai</h3>
-          <p className="text-gray-700 mb-3">
-            Terima kasih telah berpartisipasi dalam penelitian TensiCare! Data Anda telah tercatat dengan lengkap.
-          </p>
-          <p className="text-sm text-gray-600">
-            <strong>Waktu Penelitian:</strong> Dari {new Date(researchData.preTest.startTime).toLocaleTimeString('id-ID')} hingga {new Date(researchData.sus.endTime).toLocaleTimeString('id-ID')}
-          </p>
+            {researchData.chatLog.messages.length === 0 ? (
+              <div className="p-6 rounded-2xl bg-[#FAF8F5] border border-[#E4E9E5] text-center text-sm text-[#6B7476]">
+                Belum ada pesan chatbot yang tercatat pada sesi ini (misalnya jika layanan AI backend belum terhubung).
+              </div>
+            ) : (
+              <div className="bg-[#FAF8F5] border border-[#E4E9E5] rounded-2xl p-4 max-h-80 overflow-y-auto space-y-3">
+                {researchData.chatLog.messages.map((msg, idx) => (
+                  <div
+                    key={`${msg.timestamp}-${idx}`}
+                    className={`tc-message-enter p-3.5 rounded-2xl border text-sm ${
+                      msg.role === 'user'
+                        ? 'bg-[#EAF5F0] border-[#DCECE5]'
+                        : 'bg-white border-[#E4E9E5]'
+                    }`}
+                  >
+                    <div className="flex justify-between items-center gap-2 mb-1.5">
+                      <span className="inline-flex items-center gap-1.5 font-bold text-xs text-[#1B4D4A]">
+                        {msg.role === 'user' ? (
+                          <UserCheck size={14} aria-hidden="true" />
+                        ) : (
+                          <Bot size={14} aria-hidden="true" />
+                        )}
+                        <span>{msg.role === 'user' ? 'Pasien' : 'Asisten TensiCare'}</span>
+                      </span>
+                      <span className="text-xs font-mono text-[#6B7476] tabular-nums">
+                        {new Date(msg.timestamp).toLocaleTimeString('id-ID')}
+                      </span>
+                    </div>
+
+                    <p className="text-[#24353B] leading-relaxed whitespace-pre-wrap">
+                      {msg.content}
+                    </p>
+
+                    {msg.sources && msg.sources.length > 0 && (
+                      <div className="mt-2.5 p-2.5 bg-[#EAF5F0] rounded-xl border border-[#DCECE5] space-y-1">
+                        <p className="text-xs font-bold text-[#1B4D4A] flex items-center gap-1.5">
+                          <BookMarked size={13} aria-hidden="true" />
+                          <span>Sumber Dokumen:</span>
+                        </p>
+                        {msg.sources.map((src, sidx) => (
+                          <p key={`${src.source}-${sidx}`} className="text-xs text-[#6B7476]">
+                            &bull; {src.title} ({src.source})
+                          </p>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Completion Banner */}
+          <div className="rounded-2xl bg-[#E7F5EC] border border-[#18794E]/30 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <CheckCircle2 size={22} className="text-[#18794E] shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="space-y-1">
+                <h3 className="text-base sm:text-lg font-bold text-[#1B4D4A] font-heading">
+                  Seluruh Tahap Penelitian Selesai
+                </h3>
+                <p className="text-xs sm:text-sm text-[#24353B] leading-relaxed">
+                  Terima kasih telah berpartisipasi dalam penelitian TensiCare. Sesi berlangsung dari{' '}
+                  <span className="font-mono tabular-nums font-medium">
+                    {new Date(researchData.preTest.startTime).toLocaleTimeString('id-ID')}
+                  </span>{' '}
+                  hingga{' '}
+                  <span className="font-mono tabular-nums font-medium">
+                    {new Date(researchData.sus.endTime).toLocaleTimeString('id-ID')}
+                  </span>
+                  . Pastikan Anda mengunduh berkas CSV apabila backend belum terhubung.
+                </p>
+              </div>
+            </div>
+
+            {onBackToHome && (
+              <button
+                type="button"
+                onClick={onBackToHome}
+                className="tc-btn-secondary px-5 whitespace-nowrap shrink-0"
+              >
+                <ArrowLeft size={16} aria-hidden="true" />
+                <span>Kembali ke Beranda</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

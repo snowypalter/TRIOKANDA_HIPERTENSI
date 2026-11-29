@@ -1,0 +1,367 @@
+/* Purposeful Motion System for TensiCare
+ * Strict GPU-composited properties (transform & opacity) for 60fps on low-end smartphones.
+ * Durations:
+ * - Microinteractions: 120–200ms
+ * - Interface / Step / Modal transitions: 180–280ms
+ * - Section reveals: 360–440ms
+ */
+
+@keyframes tc-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tc-slide-forward {
+  from {
+    opacity: 0;
+    transform: translate3d(14px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tc-slide-backward {
+  from {
+    opacity: 0;
+    transform: translate3d(-14px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tc-soft-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes tc-backdrop-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes tc-message-left {
+  from {
+    opacity: 0;
+    transform: translate3d(-8px, 6px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes tc-message-right {
+  from {
+    opacity: 0;
+    transform: translate3d(8px, 6px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes tc-typing-bounce {
+  0%, 80%, 100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.4;
+  }
+  40% {
+    transform: translate3d(0, -4px, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes tc-gentle-shake {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  22% {
+    transform: translate3d(-4px, 0, 0);
+  }
+  45% {
+    transform: translate3d(4px, 0, 0);
+  }
+  70% {
+    transform: translate3d(-2px, 0, 0);
+  }
+  88% {
+    transform: translate3d(2px, 0, 0);
+  }
+}
+
+@keyframes tc-pill-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes tc-pulse-soft {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(1.25);
+  }
+}
+
+@keyframes tc-skeleton-pulse {
+  0%, 100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+/* Section & Hero Entrance */
+.tc-reveal {
+  opacity: 0;
+  transform: translate3d(0, 12px, 0);
+  transition: opacity 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tc-reveal-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.tc-reveal-stagger > * {
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+  transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tc-reveal-visible.tc-reveal-stagger > * {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.tc-reveal-visible.tc-reveal-stagger > *:nth-child(1) { transition-delay: 20ms; }
+.tc-reveal-visible.tc-reveal-stagger > *:nth-child(2) { transition-delay: 65ms; }
+.tc-reveal-visible.tc-reveal-stagger > *:nth-child(3) { transition-delay: 110ms; }
+.tc-reveal-visible.tc-reveal-stagger > *:nth-child(4) { transition-delay: 155ms; }
+.tc-reveal-visible.tc-reveal-stagger > *:nth-child(n+5) { transition-delay: 190ms; }
+
+.tc-hero-enter {
+  animation: tc-fade-up 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tc-hero-enter-delay {
+  animation: tc-fade-up 420ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+}
+
+/* View, Panel & Directional Step Transitions */
+.tc-view-enter {
+  animation: tc-fade-up 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tc-panel-enter {
+  animation: tc-fade-up 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tc-step-enter {
+  animation: tc-slide-forward 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tc-step-back {
+  animation: tc-slide-backward 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tc-backdrop-enter {
+  animation: tc-backdrop-fade 180ms ease-out both;
+}
+
+.tc-modal-enter {
+  animation: tc-soft-pop 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Smooth CSS Grid Accordion (Zero Layout Thrashing) */
+.tc-accordion-grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tc-accordion-grid[data-open='true'] {
+  grid-template-rows: 1fr;
+}
+
+.tc-accordion-inner {
+  overflow: hidden;
+  opacity: 0;
+  transform: translate3d(0, -4px, 0);
+  transition: opacity 200ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tc-accordion-grid[data-open='true'] > .tc-accordion-inner {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* GPU-Composited Progress Fill (scaleX instead of width) */
+.tc-progress-fill {
+  transform-origin: left center;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tc-bar-fill {
+  transform-origin: bottom center;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Interactive Cards & Tactile Press States */
+.tc-interactive-card {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+
+.tc-interactive-card:hover {
+  transform: translate3d(0, -2px, 0);
+}
+
+.tc-interactive-card:active {
+  transform: translate3d(0, 0, 0) scale(0.985);
+}
+
+.tc-press {
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.tc-press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.tc-choice-selected {
+  animation: tc-pill-pop 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tc-pill-pop {
+  animation: tc-pill-pop 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Form Validation & Feedback */
+.tc-alert-enter {
+  animation: tc-fade-up 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tc-shake {
+  animation: tc-gentle-shake 280ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* Chatbot Message, Typing & Skeleton States */
+.tc-message-enter {
+  animation: tc-message-left 210ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tc-message-enter-user {
+  animation: tc-message-right 210ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tc-typing-dot {
+  animation: tc-typing-bounce 1.05s infinite ease-in-out;
+}
+
+.tc-typing-dot-2 {
+  animation-delay: 0.16s;
+}
+
+.tc-typing-dot-3 {
+  animation-delay: 0.32s;
+}
+
+.tc-status-pulse {
+  animation: tc-pulse-soft 1.8s infinite ease-in-out;
+}
+
+.tc-skeleton-pulse {
+  animation: tc-skeleton-pulse 1.4s infinite ease-in-out;
+}
+
+/* Strict Accessibility: Reduced Motion Fallback */
+@media (prefers-reduced-motion: reduce) {
+  .tc-reveal,
+  .tc-reveal-stagger > *,
+  .tc-accordion-inner {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    transition-delay: 0ms !important;
+  }
+
+  .tc-accordion-grid {
+    transition: none !important;
+  }
+
+  .tc-hero-enter,
+  .tc-hero-enter-delay,
+  .tc-view-enter,
+  .tc-panel-enter,
+  .tc-step-enter,
+  .tc-step-back,
+  .tc-backdrop-enter,
+  .tc-modal-enter,
+  .tc-message-enter,
+  .tc-message-enter-user,
+  .tc-typing-dot,
+  .tc-choice-selected,
+  .tc-pill-pop,
+  .tc-alert-enter,
+  .tc-shake,
+  .tc-status-pulse,
+  .tc-skeleton-pulse {
+    animation: none !important;
+  }
+
+  .tc-progress-fill,
+  .tc-bar-fill,
+  .tc-interactive-card,
+  .tc-press {
+    transition: none !important;
+  }
+
+  .tc-interactive-card:hover,
+  .tc-interactive-card:active,
+  .tc-press:active:not(:disabled) {
+    transform: none !important;
+  }
+}

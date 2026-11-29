@@ -1,4 +1,17 @@
 import React, { useState } from 'react';
+import {
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  Clock,
+  FileText,
+  Lock,
+  Phone,
+  ShieldCheck,
+} from 'lucide-react';
+import TensiCareLogo from '../components/brand/TensiCareLogo';
+import { YoungAdultPairIllustration } from '../components/brand/InclusiveCharacters';
+import ResearchProgress from '../components/research/ResearchProgress';
 
 interface Step1Props {
   onNext: (respondentCode: string) => void;
@@ -16,143 +29,211 @@ export const Step1_InformedConsent: React.FC<Step1Props> = ({ onNext, initialCod
     return pattern.test(code);
   };
 
+  const normalizedCode = respondentCode.trim().toUpperCase();
+  const isCodeValid = validateCode(normalizedCode);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
-    if (!respondentCode.trim()) {
-      setError('Kode Responden harus diisi');
+    if (!normalizedCode) {
+      setError('Kode Responden harus diisi.');
       return;
     }
 
-    if (!validateCode(respondentCode)) {
-      setError('Format kode tidak valid. Format: RO-001, RO-002, dst.');
+    if (!isCodeValid) {
+      setError('Format kode tidak valid. Gunakan format RO-001, RO-002, dst.');
       return;
     }
 
     if (!agreed) {
-      setError('Anda harus menyetujui Informed Consent terlebih dahulu');
+      setError('Anda harus menyetujui Informed Consent terlebih dahulu.');
       return;
     }
 
-    onNext(respondentCode);
+    onNext(normalizedCode);
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
-      <div className="max-w-2xl mx-auto">
+    <div className="min-h-screen bg-[#FAF8F5] py-8 px-4 sm:px-6">
+      <div className="max-w-3xl mx-auto space-y-6">
         {/* Header */}
-        <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-gray-800 mb-2">TensiCare</h1>
-          <p className="text-gray-600">Edukasi Hipertensi dan Pengobatan</p>
-        </div>
+        <header className="text-center space-y-2">
+          <div className="flex justify-center">
+            <TensiCareLogo size="lg" showTagline />
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1B4D4A] font-heading">
+            Persetujuan Partisipasi Penelitian
+          </h1>
+          <p className="text-sm sm:text-base text-[#6B7476]">
+            Tahap 1: Penjelasan penelitian dan persetujuan sukarela responden (Informed Consent)
+          </p>
+        </header>
 
-        {/* Form Card */}
-        <div className="bg-white rounded-lg shadow-lg p-8">
-          {/* Step Indicator */}
-          <div className="flex items-center justify-between mb-8">
-            <div className="flex-1">
-              <div className="bg-indigo-600 text-white rounded-full w-10 h-10 flex items-center justify-center font-bold">
-                1
-              </div>
-              <p className="text-xs text-gray-600 mt-2 text-center">Informed Consent</p>
-            </div>
-            {[2, 3, 4, 5, 6].map((step) => (
-              <div key={step} className="flex-1 flex flex-col items-center">
-                <div className="border-t-2 border-gray-300 w-full mb-2 mt-5"></div>
-                <div className="bg-gray-300 text-gray-600 rounded-full w-10 h-10 flex items-center justify-center font-bold">
-                  {step}
-                </div>
-                <p className="text-xs text-gray-600 mt-2 text-center">
-                  {['Profil', 'Pretest', 'Edukasi', 'Posttest', 'Admin'][step - 2]}
-                </p>
-              </div>
-            ))}
+        {/* Main Card */}
+        <div className="bg-white rounded-3xl border border-[#E4E9E5] shadow-[0_14px_34px_rgb(27_77_74/7%)] p-5 sm:p-8 space-y-7">
+          <div className="sticky top-[46px] z-30 -mx-5 sm:-mx-8 -mt-5 sm:-mt-8 px-5 sm:px-8 py-3.5 bg-white/95 backdrop-blur-md border-b border-[#E4E9E5] rounded-t-3xl">
+            <ResearchProgress currentStep={1} />
           </div>
 
-          <form onSubmit={handleSubmit}>
-            {/* Informed Consent Text */}
-            <div className="mb-6 bg-blue-50 border border-blue-200 rounded-lg p-6 max-h-64 overflow-y-auto">
-              <h2 className="text-lg font-bold text-gray-800 mb-4">Persetujuan Kesediaan Menjadi Penelitian</h2>
-              <div className="text-sm text-gray-700 space-y-3">
+          {/* Consent Intro + Inclusive Illustration */}
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center bg-[#EAF5F0] border border-[#DCECE5] rounded-2xl p-5">
+            <div className="md:col-span-7 space-y-2">
+              <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#2A7B76]">
+                <ShieldCheck size={16} aria-hidden="true" />
+                <span>Informasi Penelitian TensiCare</span>
+              </div>
+              <h2 className="text-lg sm:text-xl font-bold text-[#1B4D4A] font-heading">
+                Persetujuan Kesediaan Menjadi Responden
+              </h2>
+              <p className="text-xs sm:text-sm text-[#24353B] leading-relaxed">
+                Hipertensi dapat dialami orang dewasa dari berbagai kelompok usia. Bacalah ringkasan protokol di bawah ini dengan tenang sebelum mengisi kode responden.
+              </p>
+            </div>
+            <div className="md:col-span-5 max-w-[250px] mx-auto w-full">
+              <YoungAdultPairIllustration />
+            </div>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+            {/* Informed Consent Document Details */}
+            <div className="rounded-2xl border border-[#E4E9E5] bg-[#FAF8F5] p-5 sm:p-6 space-y-4">
+              <div className="flex items-center gap-2 text-sm font-bold text-[#1B4D4A]">
+                <FileText size={18} className="text-[#2A7B76]" aria-hidden="true" />
+                <span>Ringkasan Protokol Penelitian</span>
+              </div>
+
+              <div className="text-sm text-[#24353B] space-y-3 leading-relaxed">
                 <p>
-                  <strong>Tujuan Penelitian:</strong> Penelitian ini dilakukan untuk mengevaluasi efektivitas platform edukasi hipertensi (TensiCare) dalam meningkatkan pengetahuan dan kesadaran pasien tentang pengobatan antihipertensi.
+                  <strong className="text-[#1B4D4A]">Tujuan Penelitian:</strong> Penelitian ini dilakukan untuk mengevaluasi efektivitas platform edukasi hipertensi (TensiCare) dalam meningkatkan pengetahuan dan kesadaran pasien tentang pengobatan antihipertensi.
                 </p>
-                <p>
-                  <strong>Prosedur:</strong> Anda akan diminta untuk:
-                </p>
-                <ul className="list-disc list-inside space-y-1">
-                  <li>Mengisi kuesioner pretest sebelum edukasi</li>
-                  <li>Mempelajari 4 modul edukasi hipertensi</li>
-                  <li>Menggunakan fitur chatbot untuk tanya-jawab</li>
-                  <li>Mengisi kuesioner posttest dan System Usability Scale (SUS)</li>
-                </ul>
-                <p>
-                  <strong>Waktu yang Dibutuhkan:</strong> Kurang lebih 60-90 menit
-                </p>
-                <p>
-                  <strong>Kerahasiaan:</strong> Data Anda akan dijaga kerahasiaannya dan hanya digunakan untuk keperluan penelitian.
-                </p>
-                <p>
-                  <strong>Sukarela:</strong> Partisipasi Anda sepenuhnya sukarela dan Anda dapat membatalkan kapan saja tanpa alasan apapun.
-                </p>
+
+                <div>
+                  <p className="font-semibold text-[#1B4D4A] mb-2">Prosedur yang Akan Anda Ikuti:</p>
+                  <ul className="space-y-1.5 text-[#6B7476]">
+                    {[
+                      'Mengisi kuesioner pretest sebelum edukasi',
+                      'Mempelajari 4 modul edukasi hipertensi',
+                      'Menggunakan fitur chatbot untuk tanya-jawab',
+                      'Mengisi kuesioner posttest dan System Usability Scale (SUS)',
+                    ].map((item) => (
+                      <li key={item} className="flex items-start gap-2">
+                        <CheckCircle2 size={16} className="text-[#18794E] shrink-0 mt-0.5" aria-hidden="true" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                  <div className="rounded-xl bg-white border border-[#E4E9E5] p-3.5 flex items-start gap-2.5">
+                    <Clock size={17} className="text-[#2A7B76] shrink-0 mt-0.5" aria-hidden="true" />
+                    <div className="text-xs leading-relaxed">
+                      <span className="font-bold text-[#1B4D4A] block">Waktu yang Dibutuhkan</span>
+                      <span className="text-[#6B7476]">Kurang lebih 60–90 menit</span>
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-white border border-[#E4E9E5] p-3.5 flex items-start gap-2.5">
+                    <Lock size={17} className="text-[#2A7B76] shrink-0 mt-0.5" aria-hidden="true" />
+                    <div className="text-xs leading-relaxed">
+                      <span className="font-bold text-[#1B4D4A] block">Kerahasiaan &amp; Sukarela</span>
+                      <span className="text-[#6B7476]">Data anonim untuk riset; Anda bebas berhenti kapan saja.</span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
 
-            {/* Respondent Code Input */}
-            <div className="mb-6">
-              <label className="block text-sm font-semibold text-gray-700 mb-2">
-                Kode Responden <span className="text-red-500">*</span>
-              </label>
+            {/* Respondent Code Input with Live Format Feedback */}
+            <div>
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <label
+                  htmlFor="respondent-code-input"
+                  className="block text-sm font-bold text-[#1B4D4A]"
+                >
+                  Kode Responden <span className="text-[#B4233C]">*</span>
+                </label>
+                {isCodeValid && (
+                  <span className="tc-pill-pop inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#E7F5EC] text-[#18794E] border border-[#18794E]/25 text-xs font-semibold">
+                    <CheckCircle2 size={13} aria-hidden="true" />
+                    <span>Format RO-XXX valid</span>
+                  </span>
+                )}
+              </div>
               <input
+                id="respondent-code-input"
                 type="text"
                 value={respondentCode}
-                onChange={(e) => setRespondentCode(e.target.value.toUpperCase())}
-                placeholder="Format: RO-001"
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                onChange={(e) => {
+                  setRespondentCode(e.target.value.toUpperCase());
+                  if (error) setError('');
+                }}
+                placeholder="Contoh: RO-001"
+                autoComplete="off"
+                aria-invalid={Boolean(error)}
+                className={`tc-input font-mono text-base tracking-wide ${
+                  isCodeValid ? 'border-[#18794E]/50' : ''
+                }`}
+                aria-describedby="respondent-code-hint"
               />
-              <p className="text-xs text-gray-500 mt-1">
-                Format: RO diikuti 3 digit angka (contoh: RO-001, RO-002)
+              <p id="respondent-code-hint" className="text-xs text-[#6B7476] mt-1.5">
+                Masukkan kode responden dengan format <span className="font-mono font-semibold text-[#1B4D4A]">RO-XXX</span> (3 digit angka, contoh: RO-001, RO-002).
               </p>
             </div>
 
             {/* Agree Checkbox */}
-            <div className="mb-6">
-              <label className="flex items-start cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={agreed}
-                  onChange={(e) => setAgreed(e.target.checked)}
-                  className="mt-1 w-4 h-4 text-indigo-600 rounded focus:ring-indigo-500"
-                />
-                <span className="ml-3 text-sm text-gray-700">
-                  Saya telah membaca penjelasan di atas dan menyetujui untuk berpartisipasi dalam penelitian ini secara sukarela.
-                </span>
-              </label>
-            </div>
+            <label
+              htmlFor="informed-consent-agree"
+              className={`tc-press flex items-start gap-3.5 p-4 rounded-2xl border cursor-pointer min-h-[52px] ${
+                agreed
+                  ? 'bg-[#EAF5F0] border-[#2A7B76]/50'
+                  : 'bg-[#FAF8F5] border-[#E4E9E5] hover:bg-[#EAF5F0]/60'
+              }`}
+            >
+              <input
+                id="informed-consent-agree"
+                type="checkbox"
+                checked={agreed}
+                onChange={(e) => {
+                  setAgreed(e.target.checked);
+                  if (error) setError('');
+                }}
+                className="mt-0.5 w-5 h-5 rounded border-[#C9D3C9] text-[#2A7B76] accent-[#2A7B76] shrink-0"
+              />
+              <span className="text-sm text-[#24353B] leading-relaxed">
+                Saya telah membaca penjelasan di atas dan menyetujui untuk berpartisipasi dalam penelitian ini secara sukarela.
+              </span>
+            </label>
 
-            {/* Error Message */}
+            {/* Error Alert */}
             {error && (
-              <div className="mb-6 p-3 bg-red-100 border border-red-400 text-red-700 rounded-lg text-sm">
-                {error}
+              <div
+                key={error}
+                role="alert"
+                className="tc-alert-enter tc-shake p-3.5 rounded-2xl bg-[#FDECEF] border border-[#B4233C]/25 text-[#8B1A2E] text-sm flex items-center gap-2.5"
+              >
+                <AlertCircle size={18} className="shrink-0" aria-hidden="true" />
+                <span>{error}</span>
               </div>
             )}
 
-            {/* Submit Button */}
+            {/* Submit */}
             <button
               type="submit"
-              disabled={!agreed || !respondentCode}
-              className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-400 text-white font-bold py-3 rounded-lg transition duration-200"
+              disabled={!agreed || !respondentCode.trim()}
+              className="tc-btn-primary w-full py-3.5 text-sm sm:text-base"
             >
-              Lanjut ke Langkah 2
+              <span>Lanjut ke Langkah 2: Profil Responden</span>
+              <ArrowRight size={18} aria-hidden="true" />
             </button>
           </form>
         </div>
 
-        {/* Footer */}
-        <div className="text-center mt-8 text-sm text-gray-600">
-          <p>Jika ada pertanyaan, silakan hubungi peneliti: +62-XXX-XXXX-XXXX</p>
-        </div>
+        {/* Contact Info */}
+        <footer className="text-center text-xs sm:text-sm text-[#6B7476] flex items-center justify-center gap-2">
+          <Phone size={14} className="text-[#2A7B76]" aria-hidden="true" />
+          <span>Butuh penjelasan mengenai penelitian? Hubungi tim peneliti melalui kontak resmi Puskesmas/peneliti.</span>
+        </footer>
       </div>
     </div>
   );

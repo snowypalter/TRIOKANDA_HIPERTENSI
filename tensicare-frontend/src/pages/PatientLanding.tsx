@@ -1,194 +1,344 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  ChevronDown,
-  Leaf,
-  Heart,
-  BookOpen,
-  Users,
+  Activity,
+  ArrowLeft,
   ArrowRight,
-  Shield,
-  Zap,
-  TrendingUp,
-  MessageCircle,
-  Clock,
-  BarChart3,
-} from '../components/Icons';
+  BookOpen,
+  Bot,
+  CheckCircle2,
+  ClipboardCheck,
+  HeartPulse,
+  Leaf,
+  Menu,
+  Pill,
+  ShieldCheck,
+  X,
+} from 'lucide-react';
+import TensiCareLogo from '../components/brand/TensiCareLogo';
+import ThemeToggle from '../components/ui/ThemeToggle';
+import {
+  BloodPressureMonitorIllustration,
+  HypertensionHeartIllustration,
+  MedicationGuideIllustration,
+  PatientEducationIllustration,
+} from '../components/brand/MedicalIllustrations';
+import {
+  MiddleAgedPatientIllustration,
+  SeniorCoupleIllustration,
+  YoungAdultPairIllustration,
+} from '../components/brand/InclusiveCharacters';
+import RevealSection from '../components/motion/RevealSection';
 
-const PatientLanding: React.FC = () => {
+interface PatientLandingProps {
+  onStartResearch?: () => void;
+  onExploreModules?: () => void;
+  onBack?: () => void;
+}
+
+const PATIENT_SECTIONS = [
+  'patient-overview',
+  'patient-ages',
+  'patient-features',
+  'patient-benefits',
+] as const;
+
+const PatientLanding: React.FC<PatientLandingProps> = ({
+  onStartResearch,
+  onExploreModules,
+  onBack,
+}) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState<string>('patient-overview');
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('IntersectionObserver' in window)) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setActiveSection(entry.target.id);
+          }
+        });
+      },
+      { rootMargin: '-25% 0px -55% 0px', threshold: 0.01 }
+    );
+
+    PATIENT_SECTIONS.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+
+    return () => observer.disconnect();
+  }, []);
 
   const scrollToSection = (id: string) => {
     const element = document.getElementById(id);
     if (element) {
-      element.scrollIntoView({ behavior: 'smooth' });
+      const reduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      element.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
+      setActiveSection(id);
       setIsMenuOpen(false);
     }
   };
 
   return (
-    <div className="bg-cream-50 overflow-hidden">
+    <div className="min-h-screen bg-[#FAF8F5] text-[#24353B]">
       {/* Navigation */}
-      <nav className="bg-teal-900 text-cream-50 shadow-md sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center space-x-2">
-              <Heart className="text-orange-500" size={28} />
-              <span className="text-xl font-bold">TensiCare Pasien</span>
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E4E9E5]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6">
+          <div className="h-16 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3 shrink-0">
+              {onBack && (
+                <button
+                  type="button"
+                  onClick={onBack}
+                  className="tc-press inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-full border border-[#E4E9E5] text-xs font-semibold text-[#6B7476] hover:text-[#1B4D4A] hover:bg-[#EAF5F0] whitespace-nowrap"
+                >
+                  <ArrowLeft size={14} aria-hidden="true" />
+                  <span>Beranda</span>
+                </button>
+              )}
+              <TensiCareLogo size="md" subtitle="Portal Pasien · Pahami. Peduli. Kendalikan." />
             </div>
 
-            <div className="hidden md:flex items-center space-x-8">
+            <nav aria-label="Navigasi portal pasien" className="hidden md:flex items-center gap-1 text-sm font-medium text-[#6B7476]">
+              {[
+                { id: 'patient-overview', label: 'Panduan' },
+                { id: 'patient-features', label: 'Layanan Edukasi' },
+                { id: 'patient-benefits', label: 'Manfaat' },
+              ].map((nav) => {
+                const isActive = activeSection === nav.id;
+                return (
+                  <button
+                    key={nav.id}
+                    type="button"
+                    aria-current={isActive ? 'location' : undefined}
+                    onClick={() => scrollToSection(nav.id)}
+                    className={`tc-press px-3.5 py-2 rounded-full whitespace-nowrap ${
+                      isActive
+                        ? 'bg-[#EAF5F0] text-[#1B4D4A] font-semibold'
+                        : 'hover:text-[#1B4D4A] hover:bg-[#EAF5F0]/70'
+                    }`}
+                  >
+                    {nav.label}
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <ThemeToggle compactOnMobile />
+              {onStartResearch && (
+                <button
+                  type="button"
+                  onClick={onStartResearch}
+                  className="hidden md:inline-flex tc-btn-primary text-sm px-5 py-2 whitespace-nowrap"
+                >
+                  <span>Mulai Program Penelitian</span>
+                  <ArrowRight size={16} aria-hidden="true" />
+                </button>
+              )}
+
               <button
-                onClick={() => scrollToSection('home')}
-                className="hover:text-orange-400 transition"
+                type="button"
+                onClick={() => setIsMenuOpen((prev) => !prev)}
+                aria-label={isMenuOpen ? 'Tutup menu' : 'Buka menu'}
+                aria-expanded={isMenuOpen}
+                className="tc-press md:hidden w-11 h-11 rounded-full border border-[#E4E9E5] flex items-center justify-center text-[#1B4D4A]"
               >
-                Home
-              </button>
-              <button
-                onClick={() => scrollToSection('features')}
-                className="hover:text-orange-400 transition"
-              >
-                Fitur
-              </button>
-              <button
-                onClick={() => scrollToSection('benefits')}
-                className="hover:text-orange-400 transition"
-              >
-                Manfaat
-              </button>
-              <button
-                onClick={() => scrollToSection('contact')}
-                className="hover:text-orange-400 transition"
-              >
-                Kontak
+                {isMenuOpen ? <X size={20} /> : <Menu size={20} />}
               </button>
             </div>
-
-            <div className="hidden md:block">
-              <button className="bg-orange-500 hover:bg-orange-600 text-white px-6 py-2 rounded-full font-semibold transition transform hover:scale-105">
-                Mulai Belajar
-              </button>
-            </div>
-
-            <button
-              className="md:hidden"
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
-            >
-              <ChevronDown
-                size={24}
-                className={`transform transition ${isMenuOpen ? 'rotate-180' : ''}`}
-              />
-            </button>
           </div>
 
           {isMenuOpen && (
-            <div className="md:hidden pb-4 space-y-2">
+            <div className="tc-panel-enter md:hidden max-h-[calc(100vh-4rem)] overflow-y-auto pb-4 pt-2 border-t border-[#E4E9E5] space-y-2">
               <button
-                onClick={() => scrollToSection('home')}
-                className="block w-full text-left px-4 py-2 hover:bg-teal-800 rounded"
+                type="button"
+                onClick={() => scrollToSection('patient-overview')}
+                className="tc-press block w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium hover:bg-[#EAF5F0]"
               >
-                Home
+                Panduan Pasien
               </button>
               <button
-                onClick={() => scrollToSection('features')}
-                className="block w-full text-left px-4 py-2 hover:bg-teal-800 rounded"
+                type="button"
+                onClick={() => scrollToSection('patient-ages')}
+                className="tc-press block w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium hover:bg-[#EAF5F0]"
               >
-                Fitur
+                Lintas Usia
               </button>
               <button
-                onClick={() => scrollToSection('benefits')}
-                className="block w-full text-left px-4 py-2 hover:bg-teal-800 rounded"
+                type="button"
+                onClick={() => scrollToSection('patient-features')}
+                className="tc-press block w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium hover:bg-[#EAF5F0]"
+              >
+                Layanan Edukasi
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToSection('patient-benefits')}
+                className="tc-press block w-full text-left px-3 py-2.5 rounded-xl text-sm font-medium hover:bg-[#EAF5F0]"
               >
                 Manfaat
               </button>
-              <button
-                onClick={() => scrollToSection('contact')}
-                className="block w-full text-left px-4 py-2 hover:bg-teal-800 rounded"
-              >
-                Kontak
-              </button>
-              <button className="w-full bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-full font-semibold transition mt-2">
-                Mulai Belajar
-              </button>
+              {onStartResearch && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMenuOpen(false);
+                    onStartResearch();
+                  }}
+                  className="tc-btn-primary w-full text-sm mt-2"
+                >
+                  <span>Mulai Program Penelitian</span>
+                  <ArrowRight size={16} aria-hidden="true" />
+                </button>
+              )}
             </div>
           )}
         </div>
-      </nav>
+      </header>
+
+      {/* Sticky Patient Sub-Navigation Bar */}
+      <div className="sticky top-16 z-30 bg-[#FAF8F5]/95 backdrop-blur-md border-b border-[#E4E9E5]">
+        <nav
+          aria-label="Sub-navigasi portal pasien"
+          className="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex items-center gap-2 overflow-x-auto"
+        >
+          {[
+            { id: 'patient-overview', step: '01', label: 'Panduan & Klasifikasi' },
+            { id: 'patient-ages', step: '02', label: 'Lintas Usia' },
+            { id: 'patient-features', step: '03', label: 'Layanan Edukasi' },
+            { id: 'patient-benefits', step: '04', label: 'Manfaat Terapi' },
+          ].map((item) => {
+            const isActive = activeSection === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-current={isActive ? 'location' : undefined}
+                onClick={() => scrollToSection(item.id)}
+                className={`tc-press inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 border transition ${
+                  isActive
+                    ? 'bg-[#2A7B76] border-[#2A7B76] text-white shadow-2xs'
+                    : 'bg-white border-[#E4E9E5] text-[#6B7476] hover:text-[#1B4D4A] hover:bg-[#EAF5F0]'
+                }`}
+              >
+                <span
+                  className={`font-mono text-[11px] ${
+                    isActive ? 'text-[#DCECE5]' : 'text-[#2A7B76]'
+                  }`}
+                >
+                  {item.step}
+                </span>
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      </div>
 
       {/* Hero Section */}
-      <section id="home" className="relative bg-gradient-to-br from-teal-900 via-teal-800 to-teal-700 text-cream-50 py-20 md:py-32 overflow-hidden">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-orange-500 opacity-5 rounded-full blur-3xl -mr-32 -mt-32"></div>
-        <div className="absolute bottom-0 left-0 w-96 h-96 bg-orange-500 opacity-5 rounded-full blur-3xl -ml-32 -mb-32"></div>
-
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid md:grid-cols-2 gap-12 items-center">
-            <div className="space-y-6">
-              <div className="inline-block bg-orange-500 text-white px-4 py-2 rounded-full text-sm font-semibold">
-                💚 Kesehatan Anda Prioritas Kami
-              </div>
-              <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold leading-tight">
-                Pahami & Atasi Hipertensi Bersama
-              </h1>
-              <p className="text-lg text-cream-100 leading-relaxed">
-                Platform pembelajaran interaktif dengan materi edukasi lengkap, chatbot AI cerdas, dan dukungan komunitas untuk membantu Anda mengelola tekanan darah dengan percaya diri.
-              </p>
-              <div className="flex flex-col sm:flex-row gap-4 pt-4">
-                <button className="bg-orange-500 hover:bg-orange-600 text-white px-8 py-3 rounded-full font-semibold transition transform hover:scale-105 flex items-center justify-center space-x-2">
-                  <span>Mulai Sekarang</span>
-                  <ArrowRight size={20} />
-                </button>
-                <button className="border-2 border-cream-50 hover:bg-cream-50 hover:text-teal-900 text-cream-50 px-8 py-3 rounded-full font-semibold transition">
-                  Lihat Demo
-                </button>
-              </div>
-
-              {/* Trust Indicators */}
-              <div className="grid grid-cols-3 gap-4 pt-8">
-                <div>
-                  <p className="text-3xl font-bold">10K+</p>
-                  <p className="text-cream-100 text-sm">Pengguna Aktif</p>
-                </div>
-                <div>
-                  <p className="text-3xl font-bold">150+</p>
-                  <p className="text-cream-100 text-sm">Materi Edukasi</p>
-                </div>
-                <div>
-                  <p className="text-3xl font-bold">24/7</p>
-                  <p className="text-cream-100 text-sm">Dukungan AI</p>
-                </div>
-              </div>
+      <section id="patient-overview" className="scroll-mt-32 py-12 sm:py-16 px-4 sm:px-6 max-w-6xl mx-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          <div className="tc-hero-enter lg:col-span-6 space-y-6">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#EAF5F0] border border-[#DCECE5] text-[#1B4D4A] text-xs font-semibold">
+              <HeartPulse size={15} className="text-[#2A7B76]" aria-hidden="true" />
+              <span>Pendamping Edukasi Pasien Hipertensi</span>
             </div>
 
-            {/* Illustration */}
-            <div className="relative">
-              <div className="bg-gradient-to-br from-orange-400 to-orange-500 rounded-3xl p-8 shadow-2xl transform hover:scale-105 transition">
-                <div className="bg-cream-50 rounded-2xl p-8 text-teal-900 space-y-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm text-gray-600">Tekanan Darah Anda</p>
-                      <p className="text-3xl font-bold text-teal-900">130/80</p>
-                      <p className="text-xs text-orange-600 font-semibold">Meningkat sedikit</p>
-                    </div>
-                    <Heart className="text-orange-500" size={48} />
-                  </div>
+            <h1 className="text-3xl sm:text-5xl font-extrabold text-[#1B4D4A] font-heading leading-tight">
+              Pahami Tekanan Darah &amp; Cara Minum Obat dengan Benar
+            </h1>
 
-                  <div className="space-y-3">
-                    <div className="bg-teal-100 rounded-lg p-3">
-                      <p className="text-xs text-teal-900 font-semibold mb-1">Status Hari Ini</p>
-                      <p className="text-sm text-teal-800">Istirahat lebih banyak, kurangi garam</p>
-                    </div>
-                    <div className="bg-orange-100 rounded-lg p-3">
-                      <p className="text-xs text-orange-900 font-semibold mb-1">Tips Kesehatan</p>
-                      <p className="text-sm text-orange-800">Minum air putih 8 gelas sehari</p>
-                    </div>
-                  </div>
+            <p className="text-base text-[#6B7476] leading-relaxed">
+              TensiCare mendampingi pasien dewasa muda, paruh baya, hingga lansia beserta keluarga untuk memahami hipertensi, jadwal aman konsumsi obat, dan pola hidup sehat secara bertahap.
+            </p>
 
-                  <div className="h-16 bg-gradient-to-r from-teal-200 to-orange-200 rounded-lg flex items-end justify-around p-4">
-                    <div className="w-6 bg-teal-900 rounded-t opacity-60" style={{ height: '45%' }}></div>
-                    <div className="w-6 bg-teal-900 rounded-t opacity-70" style={{ height: '55%' }}></div>
-                    <div className="w-6 bg-teal-900 rounded-t opacity-80" style={{ height: '50%' }}></div>
-                    <div className="w-6 bg-teal-900 rounded-t opacity-90" style={{ height: '65%' }}></div>
-                    <div className="w-6 bg-teal-900 rounded-t" style={{ height: '70%' }}></div>
+            <div className="flex flex-col sm:flex-row gap-3 pt-1">
+              {onStartResearch && (
+                <button
+                  type="button"
+                  onClick={onStartResearch}
+                  className="tc-btn-primary px-6 py-3 text-sm sm:text-base"
+                >
+                  <span>Mulai Alur Edukasi &amp; Riset</span>
+                  <ArrowRight size={18} aria-hidden="true" />
+                </button>
+              )}
+              {onExploreModules && (
+                <button
+                  type="button"
+                  onClick={onExploreModules}
+                  className="tc-btn-secondary px-6 py-3 text-sm sm:text-base"
+                >
+                  <BookOpen size={17} aria-hidden="true" />
+                  <span>Pelajari Modul Edukasi</span>
+                </button>
+              )}
+            </div>
+
+            {/* Verified Platform Pillars */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4">
+              {[
+                { label: '4 Modul Inti', desc: 'Hipertensi, obat, diet DASH & pantau tensi' },
+                { label: 'Asisten RAG AI', desc: 'Tanya jawab dengan rujukan dokumen medis' },
+                { label: 'Alur Terstruktur', desc: 'Consent, profil, pretest, edukasi, posttest' },
+              ].map((item) => (
+                <div
+                  key={item.label}
+                  className="tc-interactive-card rounded-2xl bg-white border border-[#E4E9E5] p-3.5 shadow-2xs"
+                >
+                  <p className="text-sm font-bold text-[#1B4D4A]">{item.label}</p>
+                  <p className="text-xs text-[#6B7476] mt-0.5 leading-relaxed">{item.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="tc-hero-enter-delay lg:col-span-6">
+            <div className="bg-white rounded-3xl border border-[#E4E9E5] shadow-[0_14px_34px_rgb(27_77_74/7%)] p-5 sm:p-6 space-y-5">
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#E4E9E5]">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#2A7B76]">
+                    Referensi Edukasi Klinis
+                  </p>
+                  <h2 className="text-lg font-bold text-[#1B4D4A] font-heading">
+                    Klasifikasi Tekanan Darah Umum
+                  </h2>
+                </div>
+                <Activity size={20} className="text-[#2A7B76]" aria-hidden="true" />
+              </div>
+
+              <HypertensionHeartIllustration />
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div className="rounded-2xl bg-[#E7F5EC] border border-[#18794E]/25 p-3.5">
+                  <div className="flex items-center gap-1.5 font-bold text-[#18794E] mb-1">
+                    <CheckCircle2 size={15} aria-hidden="true" />
+                    <span>Target Normal Umum</span>
                   </div>
+                  <p className="text-[#1B4D4A] font-bold font-mono tabular-nums">
+                    &lt; 120 / 80 mmHg
+                  </p>
+                  <p className="text-[#6B7476] mt-0.5">
+                    Tetap jaga pola makan rendah garam dan minum obat sesuai resep dokter.
+                  </p>
+                </div>
+
+                <div className="rounded-2xl bg-[#FFF4D6] border border-[#A15C07]/25 p-3.5">
+                  <div className="flex items-center gap-1.5 font-bold text-[#A15C07] mb-1">
+                    <ShieldCheck size={15} aria-hidden="true" />
+                    <span>Ambang Waspada Hipertensi</span>
+                  </div>
+                  <p className="text-[#4A2B04] font-bold font-mono tabular-nums">
+                    &ge; 140 / 90 mmHg
+                  </p>
+                  <p className="text-[#6B7476] mt-0.5">
+                    Periksakan ke Puskesmas/dokter secara berkala untuk evaluasi terapi.
+                  </p>
                 </div>
               </div>
             </div>
@@ -196,249 +346,179 @@ const PatientLanding: React.FC = () => {
         </div>
       </section>
 
-      {/* Features Section for Patients */}
-      <section id="features" className="py-20 md:py-32 bg-cream-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold text-teal-900 mb-4">Fitur Spesial untuk Pasien</h2>
-            <p className="text-xl text-gray-700 max-w-2xl mx-auto">
-              Semua alat yang Anda butuhkan untuk memahami dan mengelola hipertensi dengan lebih baik
+      {/* Inclusive Multi-Generational Context */}
+      <section id="patient-ages" className="scroll-mt-32 py-10 px-4 sm:px-6 max-w-6xl mx-auto">
+        <div className="rounded-3xl bg-white border border-[#E4E9E5] p-6 sm:p-8 shadow-2xs space-y-6">
+          <div className="max-w-2xl space-y-1.5">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#2A7B76]">
+              Hipertensi Lintas Kelompok Usia
+            </p>
+            <h2 className="text-xl sm:text-2xl font-extrabold text-[#1B4D4A] font-heading">
+              Edukasi Kesehatan Jantung untuk Semua Usia Dewasa
+            </h2>
+            <p className="text-sm text-[#6B7476]">
+              Baik dewasa muda yang ingin mencegah risiko sejak dini, usia produktif yang bekerja aktif, maupun lansia yang rutin minum obat—semuanya mendapat panduan praktis yang mudah dipahami.
             </p>
           </div>
-
-          <div className="grid md:grid-cols-3 gap-8 mb-8">
-            {/* Feature 1 */}
-            <div className="bg-white rounded-2xl p-8 shadow-lg hover:shadow-xl transition border-2 border-transparent hover:border-teal-900">
-              <div className="bg-teal-100 w-14 h-14 rounded-full flex items-center justify-center mb-6">
-                <BookOpen className="text-teal-900" size={28} />
-              </div>
-              <h3 className="text-xl font-bold text-teal-900 mb-3">Belajar Interaktif</h3>
-              <p className="text-gray-700">
-                Materi edukasi yang mudah dipahami, dibagi menjadi modul-modul singkat yang bisa dipelajari kapan saja.
-              </p>
+          <RevealSection stagger className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className="tc-interactive-card rounded-2xl bg-[#FAF8F5] border border-[#E4E9E5] p-4 space-y-3">
+              <YoungAdultPairIllustration />
+              <p className="text-sm font-bold text-[#1B4D4A]">Dewasa Muda</p>
+              <p className="text-xs text-[#6B7476]">Deteksi dini faktor risiko dan pembatasan natrium harian.</p>
             </div>
-
-            {/* Feature 2 */}
-            <div className="bg-white rounded-2xl p-8 shadow-lg hover:shadow-xl transition border-2 border-transparent hover:border-teal-900">
-              <div className="bg-orange-100 w-14 h-14 rounded-full flex items-center justify-center mb-6">
-                <MessageCircle className="text-orange-600" size={28} />
-              </div>
-              <h3 className="text-xl font-bold text-teal-900 mb-3">Chatbot AI 24/7</h3>
-              <p className="text-gray-700">
-                Tanya langsung tentang hipertensi, obat-obatan, dan gaya hidup sehat. Jawaban instan dari AI cerdas.
-              </p>
+            <div className="tc-interactive-card rounded-2xl bg-[#FAF8F5] border border-[#E4E9E5] p-4 space-y-3">
+              <MiddleAgedPatientIllustration />
+              <p className="text-sm font-bold text-[#1B4D4A]">Usia Produktif</p>
+              <p className="text-xs text-[#6B7476]">Pengukuran tensi mandiri rutin dan manajemen stres kerja.</p>
             </div>
-
-            {/* Feature 3 */}
-            <div className="bg-white rounded-2xl p-8 shadow-lg hover:shadow-xl transition border-2 border-transparent hover:border-teal-900">
-              <div className="bg-teal-100 w-14 h-14 rounded-full flex items-center justify-center mb-6">
-                <BarChart3 className="text-teal-900" size={28} />
-              </div>
-              <h3 className="text-xl font-bold text-teal-900 mb-3">Pantau Perkembangan</h3>
-              <p className="text-gray-700">
-                Catat tekanan darah harian, obat-obatan, dan lihat grafik perkembangan kesehatan Anda.
-              </p>
+            <div className="tc-interactive-card rounded-2xl bg-[#FAF8F5] border border-[#E4E9E5] p-4 space-y-3">
+              <SeniorCoupleIllustration />
+              <p className="text-sm font-bold text-[#1B4D4A]">Lansia &amp; Pendamping</p>
+              <p className="text-xs text-[#6B7476]">Kepatuhan jadwal obat harian bersama dukungan keluarga.</p>
             </div>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-8">
-            {/* Feature 4 */}
-            <div className="bg-white rounded-2xl p-8 shadow-lg hover:shadow-xl transition border-2 border-transparent hover:border-teal-900">
-              <div className="bg-orange-100 w-14 h-14 rounded-full flex items-center justify-center mb-6">
-                <Users className="text-orange-600" size={28} />
-              </div>
-              <h3 className="text-xl font-bold text-teal-900 mb-3">Komunitas Suportif</h3>
-              <p className="text-gray-700">
-                Bergabung dengan ribuan pasien lain, berbagi pengalaman, dan saling memberikan dukungan.
-              </p>
-            </div>
-
-            {/* Feature 5 */}
-            <div className="bg-white rounded-2xl p-8 shadow-lg hover:shadow-xl transition border-2 border-transparent hover:border-teal-900">
-              <div className="bg-teal-100 w-14 h-14 rounded-full flex items-center justify-center mb-6">
-                <Zap className="text-teal-900" size={28} />
-              </div>
-              <h3 className="text-xl font-bold text-teal-900 mb-3">Tips Harian</h3>
-              <p className="text-gray-700">
-                Dapatkan tips dan rekomendasi personal setiap hari untuk menjaga kesehatan Anda tetap optimal.
-              </p>
-            </div>
-
-            {/* Feature 6 */}
-            <div className="bg-white rounded-2xl p-8 shadow-lg hover:shadow-xl transition border-2 border-transparent hover:border-teal-900">
-              <div className="bg-orange-100 w-14 h-14 rounded-full flex items-center justify-center mb-6">
-                <Shield className="text-orange-600" size={28} />
-              </div>
-              <h3 className="text-xl font-bold text-teal-900 mb-3">Data Aman</h3>
-              <p className="text-gray-700">
-                Data kesehatan Anda dijaga ketat dengan enkripsi tingkat medis dan privasi terjamin.
-              </p>
-            </div>
-          </div>
+          </RevealSection>
         </div>
+      </section>
+
+      {/* Patient Features */}
+      <section id="patient-features" className="scroll-mt-32 py-12 sm:py-16 px-4 sm:px-6 max-w-6xl mx-auto">
+        <div className="text-center max-w-2xl mx-auto mb-10 space-y-2">
+          <h2 className="text-2xl sm:text-4xl font-extrabold text-[#1B4D4A] font-heading">
+            Materi &amp; Fitur untuk Pasien
+          </h2>
+          <p className="text-sm sm:text-base text-[#6B7476]">
+            Dirancang agar mudah dibaca oleh pasien maupun keluarga pendamping di rumah.
+          </p>
+        </div>
+
+        <RevealSection stagger className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {[
+            {
+              title: 'Belajar Interaktif 4 Modul',
+              desc: 'Mengenal hipertensi, pola hidup sehat DASH, aturan minum obat antihipertensi, dan cara memantau tekanan darah.',
+              Icon: BookOpen,
+              Illustration: PatientEducationIllustration,
+            },
+            {
+              title: 'Panduan Obat Antihipertensi',
+              desc: 'Penjelasan mekanisme kerja, waktu minum yang tepat, serta hal yang perlu diwaspadai dari tiap golongan obat.',
+              Icon: Pill,
+              Illustration: MedicationGuideIllustration,
+            },
+            {
+              title: 'Cara Mengukur Tensi yang Benar',
+              desc: 'Langkah persiapan duduk tenang, posisi lengan sejajar jantung, serta pencatatan hasil di rumah.',
+              Icon: Activity,
+              Illustration: BloodPressureMonitorIllustration,
+            },
+            {
+              title: 'Tanya Jawab Chatbot & Evaluasi',
+              desc: 'Saat backend AI terhubung, pasien dapat mengajukan pertanyaan dan melihat rujukan dokumen medisnya.',
+              Icon: Bot,
+              Illustration: HypertensionHeartIllustration,
+            },
+          ].map(({ title, desc, Icon, Illustration }) => (
+            <article
+              key={title}
+              className="tc-interactive-card bg-white rounded-3xl border border-[#E4E9E5] p-5 sm:p-6 shadow-2xs flex flex-col sm:flex-row gap-5 items-center"
+            >
+              <div className="w-full sm:w-44 shrink-0">
+                <Illustration />
+              </div>
+              <div className="space-y-2">
+                <div className="inline-flex items-center gap-2 text-xs font-bold text-[#2A7B76]">
+                  <Icon size={16} aria-hidden="true" />
+                  <span>EDUKASI PASIEN</span>
+                </div>
+                <h3 className="text-lg font-bold text-[#1B4D4A] font-heading">{title}</h3>
+                <p className="text-sm text-[#6B7476] leading-relaxed">{desc}</p>
+              </div>
+            </article>
+          ))}
+        </RevealSection>
       </section>
 
       {/* Benefits Section */}
-      <section id="benefits" className="py-20 md:py-32 bg-teal-900 text-cream-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-4xl md:text-5xl font-bold mb-16 text-center">Manfaat Menggunakan TensiCare</h2>
-
-          <div className="grid md:grid-cols-2 gap-12">
-            {/* Benefit 1 */}
-            <div className="flex gap-6">
-              <div className="flex-shrink-0">
-                <div className="bg-orange-500 w-12 h-12 rounded-full flex items-center justify-center">
-                  <TrendingUp className="text-white" size={24} />
-                </div>
-              </div>
-              <div>
-                <h3 className="text-xl font-bold mb-2">Meningkatkan Pengetahuan</h3>
-                <p className="text-cream-100">
-                  Pelajari penyebab, gejala, pencegahan, dan penanganan hipertensi dari sumber terpercaya.
-                </p>
-              </div>
-            </div>
-
-            {/* Benefit 2 */}
-            <div className="flex gap-6">
-              <div className="flex-shrink-0">
-                <div className="bg-orange-500 w-12 h-12 rounded-full flex items-center justify-center">
-                  <Heart className="text-white" size={24} />
-                </div>
-              </div>
-              <div>
-                <h3 className="text-xl font-bold mb-2">Meningkatkan Kualitas Hidup</h3>
-                <p className="text-cream-100">
-                  Dengan pengetahuan yang tepat, Anda bisa membuat keputusan lebih baik untuk kesehatan.
-                </p>
-              </div>
-            </div>
-
-            {/* Benefit 3 */}
-            <div className="flex gap-6">
-              <div className="flex-shrink-0">
-                <div className="bg-orange-500 w-12 h-12 rounded-full flex items-center justify-center">
-                  <Clock className="text-white" size={24} />
-                </div>
-              </div>
-              <div>
-                <h3 className="text-xl font-bold mb-2">Hemat Waktu Konsultasi</h3>
-                <p className="text-cream-100">
-                  Dapatkan jawaban instan dari chatbot tanpa harus menunggu untuk bertemu dokter.
-                </p>
-              </div>
-            </div>
-
-            {/* Benefit 4 */}
-            <div className="flex gap-6">
-              <div className="flex-shrink-0">
-                <div className="bg-orange-500 w-12 h-12 rounded-full flex items-center justify-center">
-                  <Leaf className="text-white" size={24} />
-                </div>
-              </div>
-              <div>
-                <h3 className="text-xl font-bold mb-2">Gaya Hidup Lebih Sehat</h3>
-                <p className="text-cream-100">
-                  Dapatkan panduan lengkap tentang diet, olahraga, dan gaya hidup yang mendukung kesehatan.
-                </p>
-              </div>
-            </div>
+      <section id="patient-benefits" className="scroll-mt-32 py-12 sm:py-16 px-4 sm:px-6 max-w-6xl mx-auto">
+        <div className="rounded-3xl bg-[#1B4D4A] text-white p-6 sm:p-10 space-y-8">
+          <div className="max-w-2xl space-y-2">
+            <h2 className="text-2xl sm:text-3xl font-extrabold font-heading text-white">
+              Mengapa Memahami Pengobatan Hipertensi Itu Penting?
+            </h2>
+            <p className="text-sm sm:text-base text-[#DCECE5]">
+              Pengetahuan yang tepat membantu Anda minum obat secara teratur dan mencegah komplikasi jangka panjang.
+            </p>
           </div>
-        </div>
-      </section>
 
-      {/* CTA Section */}
-      <section className="py-20 md:py-32 bg-gradient-to-r from-orange-400 to-orange-500 text-white">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 className="text-4xl md:text-5xl font-bold mb-6">
-            Mulai Perjalanan Kesehatan Anda Hari Ini
-          </h2>
-          <p className="text-xl mb-8 opacity-90">
-            Ribuan pasien telah meningkatkan pengetahuan mereka dan hidup lebih sehat dengan TensiCare.
-          </p>
-          <button className="bg-teal-900 hover:bg-teal-800 text-white px-10 py-4 rounded-full text-lg font-bold transition transform hover:scale-105">
-            Daftar Sekarang - Gratis
-          </button>
-        </div>
-      </section>
-
-      {/* Contact Section */}
-      <section id="contact" className="py-20 md:py-32 bg-cream-50">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="bg-white rounded-3xl shadow-xl p-8 md:p-12">
-            <h2 className="text-4xl font-bold text-teal-900 mb-4 text-center">Hubungi Kami</h2>
-            <p className="text-gray-600 text-center mb-8">Ada pertanyaan atau butuh bantuan? Hubungi tim kami sekarang.</p>
-
-            <form className="space-y-6">
-              <div className="grid md:grid-cols-2 gap-6">
-                <input
-                  type="text"
-                  placeholder="Nama Anda"
-                  className="border-2 border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:border-teal-900"
-                />
-                <input
-                  type="email"
-                  placeholder="Email Anda"
-                  className="border-2 border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:border-teal-900"
-                />
+          <RevealSection stagger className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {[
+              {
+                title: 'Kepatuhan Jadwal Obat Terjaga',
+                desc: 'Memahami alasan obat diminum setiap hari meski tekanan darah sudah terasa membaik.',
+                Icon: Pill,
+              },
+              {
+                title: 'Pola Makan & Gaya Hidup Terarah',
+                desc: 'Mengerti batasan garam harian, anjuran buah/sayur kaya kalium, serta olahraga aman.',
+                Icon: Leaf,
+              },
+              {
+                title: 'Kesiapan Kontrol ke Puskesmas',
+                desc: 'Catatan tekanan darah mandiri membantu dokter menilai respons pengobatan Anda.',
+                Icon: ClipboardCheck,
+              },
+              {
+                title: 'Pendampingan Berbasis Pedoman',
+                desc: 'Materi disusun merujuk pedoman pelayanan kefarmasian dan penatalaksanaan hipertensi.',
+                Icon: ShieldCheck,
+              },
+            ].map(({ title, desc, Icon }) => (
+              <div key={title} className="tc-interactive-card flex items-start gap-4 bg-white/5 border border-white/10 rounded-2xl p-5">
+                <div className="w-11 h-11 rounded-2xl bg-[#2A7B76] flex items-center justify-center shrink-0">
+                  <Icon size={20} className="text-[#EAF5F0]" aria-hidden="true" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-base mb-1 text-white">{title}</h3>
+                  <p className="text-sm text-[#DCECE5] leading-relaxed">{desc}</p>
+                </div>
               </div>
-              <input
-                type="text"
-                placeholder="Subjek"
-                className="w-full border-2 border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:border-teal-900"
-              />
-              <textarea
-                placeholder="Pesan Anda"
-                rows={5}
-                className="w-full border-2 border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:border-teal-900 resize-none"
-              ></textarea>
-              <button className="w-full bg-teal-900 hover:bg-teal-800 text-white py-3 rounded-lg font-bold transition">
-                Kirim Pesan
+            ))}
+          </RevealSection>
+
+          <div className="pt-2 flex flex-wrap gap-3">
+            {onStartResearch && (
+              <button
+                type="button"
+                onClick={onStartResearch}
+                className="tc-press min-h-[48px] px-6 py-3 rounded-full bg-[#2A7B76] hover:bg-[#348E88] text-white font-bold text-sm inline-flex items-center gap-2"
+              >
+                <span>Ikuti Program Penelitian (6 Tahap)</span>
+                <ArrowRight size={17} aria-hidden="true" />
               </button>
-            </form>
+            )}
+            {onBack && (
+              <button
+                type="button"
+                onClick={onBack}
+                className="tc-press min-h-[48px] px-6 py-3 rounded-full bg-white/10 hover:bg-white/20 text-white font-semibold text-sm inline-flex items-center gap-2"
+              >
+                <ArrowLeft size={16} aria-hidden="true" />
+                <span>Kembali ke Halaman Utama</span>
+              </button>
+            )}
           </div>
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="bg-teal-900 text-cream-50 py-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid md:grid-cols-4 gap-8 mb-8">
-            <div>
-              <div className="flex items-center space-x-2 mb-4">
-                <Heart className="text-orange-500" size={24} />
-                <span className="font-bold text-lg">TensiCare Pasien</span>
-              </div>
-              <p className="text-cream-100 text-sm">Platform edukasi hipertensi untuk pasien yang peduli kesehatan.</p>
-            </div>
-            <div>
-              <h4 className="font-bold mb-4">Menu</h4>
-              <ul className="space-y-2 text-cream-100 text-sm">
-                <li><button className="hover:text-orange-400">Home</button></li>
-                <li><button className="hover:text-orange-400">Fitur</button></li>
-                <li><button className="hover:text-orange-400">Manfaat</button></li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-bold mb-4">Info</h4>
-              <ul className="space-y-2 text-cream-100 text-sm">
-                <li><button className="hover:text-orange-400">Privacy Policy</button></li>
-                <li><button className="hover:text-orange-400">Terms & Conditions</button></li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-bold mb-4">Ikuti Kami</h4>
-              <div className="flex space-x-4">
-                <button className="bg-orange-500 hover:bg-orange-600 w-10 h-10 rounded-full flex items-center justify-center transition">f</button>
-                <button className="bg-orange-500 hover:bg-orange-600 w-10 h-10 rounded-full flex items-center justify-center transition">t</button>
-                <button className="bg-orange-500 hover:bg-orange-600 w-10 h-10 rounded-full flex items-center justify-center transition">📷</button>
-              </div>
-            </div>
+      {/* Footer Disclaimer */}
+      <footer className="border-t border-[#E4E9E5] bg-white py-8 px-4 sm:px-6 mt-8">
+        <div className="max-w-6xl mx-auto text-center space-y-2">
+          <div className="flex justify-center">
+            <TensiCareLogo size="sm" showTagline />
           </div>
-
-          <div className="border-t border-teal-800 pt-8 text-center text-cream-100 text-sm">
-            <p>&copy; 2024 TensiCare Pasien. Semua hak dilindungi.</p>
-          </div>
+          <p className="text-xs text-[#6B7476] max-w-2xl mx-auto leading-relaxed">
+            Disclaimer Medis: Platform ini ditujukan untuk edukasi pasien hipertensi dan penelitian kesehatan, bukan pengganti pemeriksaan langsung atau resep dokter.
+          </p>
         </div>
       </footer>
     </div>

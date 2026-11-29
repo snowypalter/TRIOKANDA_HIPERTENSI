@@ -1,4 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { ArrowLeft } from 'lucide-react';
+import {
+  AnimatePresence,
+  MotionConfig,
+  motion,
+  useReducedMotion,
+  type Transition,
+  type Variants,
+} from 'framer-motion';
 import Landing from './pages/Landing';
 import PatientLanding from './pages/PatientLanding';
 import AdminLanding from './pages/AdminLanding';
@@ -9,17 +18,42 @@ import Step3_Pretest from './pages/Step3_Pretest';
 import Step4_Education from './pages/Step4_Education';
 import Step5_PosttestSUS from './pages/Step5_PosttestSUS';
 import Step6_Admin from './pages/Step6_Admin';
-import { ResearchParticipant, PreTest, PostTest, SUSResponse, ChatMessage, ResearchData } from './types';
-import { checkHealth } from './utils/api';
+import ServiceStatus from './components/ui/ServiceStatus';
+import ThemeToggle from './components/ui/ThemeToggle';
+import { ThemeProvider } from './context/ThemeContext';
+import {
+  ResearchParticipant,
+  PreTest,
+  PostTest,
+  SUSResponse,
+  ChatMessage,
+  ResearchData,
+} from './types';
+import { BackendHealthResult, getBackendHealth } from './utils/api';
 
 type AppView = 'landing' | 'patient' | 'admin' | 'research' | 'design-system';
 type Step = 1 | 2 | 3 | 4 | 5 | 6;
+type Direction = 'forward' | 'backward';
 
-function App() {
+const EASE_OUT_EXPO: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+const scrollToTopAccessible = () => {
+  if (typeof window === 'undefined') return;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+};
+
+function AppContent() {
+  const prefersReducedMotion = useReducedMotion();
   const [view, setView] = useState<AppView>('landing');
   const [currentStep, setCurrentStep] = useState<Step>(1);
-  const [apiConnected, setApiConnected] = useState(false);
-  const [apiError, setApiError] = useState('');
+  const [stepDirection, setStepDirection] = useState<Direction>('forward');
+  const [checkingBackend, setCheckingBackend] = useState(true);
+  const [backendHealth, setBackendHealth] = useState<BackendHealthResult>({
+    connected: false,
+    status: 'offline',
+    message: 'Memeriksa ketersediaan backend...',
+  });
 
   const [participant, setParticipant] = useState<ResearchParticipant | null>(null);
   const [preTest, setPreTest] = useState<PreTest | null>(null);
@@ -27,217 +61,342 @@ function App() {
   const [sus, setSus] = useState<SUSResponse | null>(null);
   const [chatLog, setChatLog] = useState<{ messages: ChatMessage[]; log: string } | null>(null);
 
-  // Check backend connection on mount
-  useEffect(() => {
-    const checkConnection = async () => {
-      try {
-        await checkHealth();
-        setApiConnected(true);
-        setApiError('');
-      } catch (error) {
-        const msg = error instanceof Error ? error.message : 'Tidak dapat terhubung ke backend';
-        setApiError(msg);
-        setApiConnected(false);
-      }
-    };
-
-    checkConnection();
+  const verifyBackend = useCallback(async () => {
+    setCheckingBackend(true);
+    const result = await getBackendHealth();
+    setBackendHealth(result);
+    setCheckingBackend(false);
   }, []);
 
-  const handleStep1Next = (_respondentCode: string) => {
-    setCurrentStep(2);
+  useEffect(() => {
+    verifyBackend();
+  }, [verifyBackend]);
+
+  const navigateView = (nextView: AppView) => {
+    setView(nextView);
+  };
+
+  const navigateStep = (nextStep: Step, direction: Direction) => {
+    setStepDirection(direction);
+    setCurrentStep(nextStep);
+  };
+
+  const startFreshResearch = () => {
+    setStepDirection('forward');
+    setCurrentStep(1);
+    setParticipant(null);
+    setPreTest(null);
+    setPostTest(null);
+    setSus(null);
+    setChatLog(null);
+    navigateView('research');
+  };
+
+  const handleStep1Next = (respondentCode: string) => {
+    setParticipant((prev) => ({
+      respondentCode,
+      age: prev?.age ?? 50,
+      gender: prev?.gender ?? 'M',
+      education: prev?.education ?? 'SMA',
+      occupation: prev?.occupation ?? 'Swasta',
+      bpMedication: prev?.bpMedication ?? true,
+      bpMedicationDuration: prev?.bpMedicationDuration ?? '1-6_months',
+      comorbidity: prev?.comorbidity ?? 'none',
+    }));
+    navigateStep(2, 'forward');
   };
 
   const handleStep2Next = (data: ResearchParticipant) => {
     setParticipant(data);
-    setCurrentStep(3);
+    navigateStep(3, 'forward');
   };
 
   const handleStep2Back = () => {
-    setCurrentStep(1);
+    navigateStep(1, 'backward');
   };
 
   const handleStep3Next = (data: PreTest) => {
     setPreTest(data);
-    setCurrentStep(4);
+    navigateStep(4, 'forward');
   };
 
   const handleStep3Back = () => {
-    setCurrentStep(2);
+    navigateStep(2, 'backward');
   };
 
   const handleStep4Next = (data: { messages: ChatMessage[]; log: string }) => {
     setChatLog(data);
-    setCurrentStep(5);
+    navigateStep(5, 'forward');
   };
 
   const handleStep4Back = () => {
-    setCurrentStep(3);
+    navigateStep(3, 'backward');
   };
 
   const handleStep5Next = (data: { posttest: PostTest; sus: SUSResponse }) => {
     setPostTest(data.posttest);
     setSus(data.sus);
-    setCurrentStep(6);
+    navigateStep(6, 'forward');
   };
 
   const handleStep5Back = () => {
-    setCurrentStep(4);
+    navigateStep(4, 'backward');
   };
 
-  // 1. RENDER LANDING PAGE
-  if (view === 'landing') {
-    return (
-      <Landing
-        onLaunchApp={() => setView('research')}
-        onPatientClick={() => setView('patient')}
-        onAdminClick={() => setView('admin')}
-        onDesignSystemClick={() => setView('design-system')}
-      />
-    );
-  }
+  const completedResearchData: ResearchData | null =
+    participant && preTest && postTest && sus && chatLog
+      ? {
+          participant,
+          preTest,
+          postTest,
+          sus,
+          chatLog: {
+            respondentCode: participant.respondentCode,
+            messages: chatLog.messages,
+            startTime: preTest.startTime,
+            endTime: sus.endTime,
+            totalMessages: chatLog.messages.length,
+          },
+        }
+      : null;
 
-  // 1.1 RENDER DESIGN SYSTEM SHOWCASE
-  if (view === 'design-system') {
-    return <DesignSystemShowcase onBackToApp={() => setView('landing')} />;
-  }
+  const viewTransition: Transition = prefersReducedMotion
+    ? { duration: 0.01 }
+    : { duration: 0.22, ease: EASE_OUT_EXPO };
 
-  // 2. RENDER PATIENT LANDING
-  if (view === 'patient') {
-    return (
-      <div>
-        <div className="bg-neutral-900 text-white text-xs px-4 py-2 flex items-center justify-between border-b border-neutral-800">
-          <span>TensiCare - Patient Landing View</span>
-          <button
-            onClick={() => setView('landing')}
-            className="px-3 py-1 bg-white/10 hover:bg-white/20 rounded-full transition"
-          >
-            &larr; Kembali ke Landing Diagram
-          </button>
-        </div>
-        <PatientLanding />
-      </div>
-    );
-  }
+  const viewVariants: Variants = {
+    initial: prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 },
+    animate: {
+      opacity: 1,
+      y: 0,
+      transition: viewTransition,
+      transitionEnd: { transform: 'none' },
+    },
+    exit: prefersReducedMotion
+      ? { opacity: 0, transition: { duration: 0.01 } }
+      : { opacity: 0, y: -8, transition: { duration: 0.16, ease: EASE_OUT_EXPO } },
+  };
 
-  // 3. RENDER ADMIN LANDING / RESEARCH PORTAL
-  if (view === 'admin') {
-    return <AdminLanding onBack={() => setView('landing')} />;
-  }
+  const stepVariants: Variants = {
+    initial: (direction: Direction) =>
+      prefersReducedMotion
+        ? { opacity: 0 }
+        : { opacity: 0, x: direction === 'forward' ? 28 : -28 },
+    animate: {
+      opacity: 1,
+      x: 0,
+      transition: prefersReducedMotion
+        ? { duration: 0.01 }
+        : { duration: 0.24, ease: EASE_OUT_EXPO },
+      transitionEnd: { transform: 'none' },
+    },
+    exit: (direction: Direction) =>
+      prefersReducedMotion
+        ? { opacity: 0, transition: { duration: 0.01 } }
+        : {
+            opacity: 0,
+            x: direction === 'forward' ? -24 : 24,
+            transition: { duration: 0.16, ease: EASE_OUT_EXPO },
+          },
+  };
 
-  // 4. RESEARCH FLOW VIEW
-  // If backend not connected and trying to do research, show clear guide with back button
-  if (!apiConnected && view === 'research') {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-red-50 to-red-100 flex items-center justify-center p-4">
-        <div className="max-w-md w-full bg-white rounded-lg shadow-lg p-8">
-          <div className="text-center">
-            <div className="text-6xl mb-4">⚠️</div>
-            <h1 className="text-2xl font-bold text-red-600 mb-4">Backend Tidak Terhubung</h1>
-            <p className="text-gray-700 mb-6">{apiError}</p>
-            <div className="text-left bg-red-50 border border-red-300 rounded-lg p-4 mb-6">
-              <p className="text-sm font-semibold text-gray-800 mb-2">Pastikan backend sudah berjalan:</p>
-              <code className="text-xs text-gray-600 block">
-                cd tensicare-backend
-                <br />
-                npm run dev
-              </code>
+  return (
+    <AnimatePresence mode="wait" onExitComplete={scrollToTopAccessible}>
+      {view === 'landing' && (
+        <motion.div
+          key="view-landing"
+          variants={viewVariants}
+          initial="initial"
+          animate="animate"
+          exit="exit"
+        >
+          <Landing
+            onLaunchApp={startFreshResearch}
+            onPatientClick={() => navigateView('patient')}
+            onAdminClick={() => navigateView('admin')}
+            onDesignSystemClick={() => navigateView('design-system')}
+          />
+        </motion.div>
+      )}
+
+      {view === 'design-system' && (
+        <motion.div
+          key="view-design-system"
+          variants={viewVariants}
+          initial="initial"
+          animate="animate"
+          exit="exit"
+        >
+          <DesignSystemShowcase onBackToApp={() => navigateView('landing')} />
+        </motion.div>
+      )}
+
+      {view === 'patient' && (
+        <motion.div
+          key="view-patient"
+          variants={viewVariants}
+          initial="initial"
+          animate="animate"
+          exit="exit"
+        >
+          <PatientLanding
+            onStartResearch={startFreshResearch}
+            onExploreModules={() => navigateView('landing')}
+            onBack={() => navigateView('landing')}
+          />
+        </motion.div>
+      )}
+
+      {view === 'admin' && (
+        <motion.div
+          key="view-admin"
+          variants={viewVariants}
+          initial="initial"
+          animate="animate"
+          exit="exit"
+        >
+          <AdminLanding
+            onBack={() => navigateView('landing')}
+            latestResearchData={completedResearchData}
+          />
+        </motion.div>
+      )}
+
+      {view === 'research' && (
+        <motion.div
+          key="view-research"
+          variants={viewVariants}
+          initial="initial"
+          animate="animate"
+          exit="exit"
+          className="min-h-screen flex flex-col bg-[#FAF8F5] overflow-x-clip"
+        >
+          <div className="sticky top-0 z-50 min-h-[46px] bg-[#1B4D4A]/95 backdrop-blur-md border-b border-white/10 shadow-xs text-white text-xs sm:text-sm px-4 sm:px-6 py-2 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="font-semibold truncate">
+                Alur Penelitian TensiCare &bull; Pahami. Peduli. Kendalikan.
+              </span>
+              <motion.span
+                key={currentStep}
+                initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
+                className="px-2.5 py-0.5 rounded-full bg-[#2A7B76] text-[#EAF5F0] font-mono text-xs tabular-nums shrink-0"
+              >
+                Tahap {currentStep}/6
+              </motion.span>
             </div>
-            <div className="flex gap-3">
+            <div className="flex items-center gap-2 shrink-0">
+              <ThemeToggle variant="onDark" compactOnMobile />
               <button
-                onClick={() => setView('landing')}
-                className="flex-1 px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold rounded-lg transition"
+                type="button"
+                onClick={() => navigateView('landing')}
+                className="tc-press inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold whitespace-nowrap shrink-0 min-h-[40px]"
               >
-                &larr; Kembali
-              </button>
-              <button
-                onClick={() => window.location.reload()}
-                className="flex-1 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg transition"
-              >
-                Coba Lagi
+                <ArrowLeft size={14} aria-hidden="true" />
+                <span>
+                  <span className="hidden sm:inline">Ke </span>Halaman Utama
+                </span>
               </button>
             </div>
           </div>
-        </div>
-      </div>
-    );
-  }
 
-  // Render current step with back navigation to landing
+          <AnimatePresence>
+            {!checkingBackend && !backendHealth.connected && (
+              <motion.div
+                key="research-offline-banner"
+                initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+                className="max-w-5xl w-full mx-auto px-4 sm:px-6 pt-4"
+              >
+                <ServiceStatus
+                  compact
+                  state="offline"
+                  title="Mode Penelitian Lokal (Backend Belum Terhubung)"
+                  description={`${backendHealth.message} Tahap 1–6 tetap dapat diselesaikan dan diekspor ke berkas CSV pada Tahap 6, sementara layanan Chatbot AI tidak aktif.`}
+                  onRetry={verifyBackend}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <AnimatePresence
+            mode="wait"
+            custom={stepDirection}
+            onExitComplete={scrollToTopAccessible}
+          >
+            <motion.div
+              key={`step-${currentStep}`}
+              custom={stepDirection}
+              variants={stepVariants}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+              className="flex-1"
+            >
+              {currentStep === 1 && (
+                <Step1_InformedConsent
+                  initialCode={participant?.respondentCode || ''}
+                  onNext={handleStep1Next}
+                />
+              )}
+
+              {currentStep === 2 && participant && (
+                <Step2_RespondentProfile
+                  respondentCode={participant.respondentCode}
+                  onNext={handleStep2Next}
+                  onBack={handleStep2Back}
+                  initialData={participant}
+                />
+              )}
+
+              {currentStep === 3 && participant && (
+                <Step3_Pretest
+                  respondentCode={participant.respondentCode}
+                  onNext={handleStep3Next}
+                  onBack={handleStep3Back}
+                />
+              )}
+
+              {currentStep === 4 && participant && (
+                <Step4_Education
+                  respondentCode={participant.respondentCode}
+                  onNext={handleStep4Next}
+                  onBack={handleStep4Back}
+                />
+              )}
+
+              {currentStep === 5 && participant && (
+                <Step5_PosttestSUS
+                  respondentCode={participant.respondentCode}
+                  onNext={handleStep5Next}
+                  onBack={handleStep5Back}
+                />
+              )}
+
+              {currentStep === 6 && completedResearchData && (
+                <Step6_Admin
+                  researchData={completedResearchData}
+                  onBackToHome={() => navigateView('landing')}
+                />
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+function App() {
   return (
-    <div className="min-h-screen flex flex-col">
-      <div className="bg-neutral-900 text-neutral-300 text-xs px-4 py-2 flex items-center justify-between border-b border-neutral-800">
-        <span>TensiCare Research Flow &bull; Step {currentStep} of 6</span>
-        <button
-          onClick={() => setView('landing')}
-          className="text-neutral-400 hover:text-white transition"
-        >
-          &larr; Ke Halaman Depan (Landing)
-        </button>
-      </div>
-
-      <div className="flex-1">
-        {currentStep === 1 && (
-          <Step1_InformedConsent
-            onNext={(code) => {
-              setParticipant({ respondentCode: code } as any);
-              handleStep1Next(code);
-            }}
-          />
-        )}
-
-        {currentStep === 2 && participant && (
-          <Step2_RespondentProfile
-            respondentCode={participant.respondentCode}
-            onNext={handleStep2Next}
-            onBack={handleStep2Back}
-            initialData={participant}
-          />
-        )}
-
-        {currentStep === 3 && participant && (
-          <Step3_Pretest
-            respondentCode={participant.respondentCode}
-            onNext={handleStep3Next}
-            onBack={handleStep3Back}
-          />
-        )}
-
-        {currentStep === 4 && participant && (
-          <Step4_Education
-            respondentCode={participant.respondentCode}
-            onNext={handleStep4Next}
-            onBack={handleStep4Back}
-          />
-        )}
-
-        {currentStep === 5 && participant && (
-          <Step5_PosttestSUS
-            respondentCode={participant.respondentCode}
-            onNext={handleStep5Next}
-            onBack={handleStep5Back}
-          />
-        )}
-
-        {currentStep === 6 && participant && preTest && postTest && sus && chatLog && (
-          <Step6_Admin
-            researchData={{
-              participant,
-              preTest,
-              postTest,
-              sus,
-              chatLog: {
-                respondentCode: participant.respondentCode,
-                messages: chatLog.messages,
-                startTime: preTest.startTime,
-                endTime: sus.endTime,
-                totalMessages: chatLog.messages.length,
-              },
-            }}
-          />
-        )}
-      </div>
-    </div>
+    <ThemeProvider>
+      <MotionConfig reducedMotion="user">
+        <AppContent />
+      </MotionConfig>
+    </ThemeProvider>
   );
 }
 
